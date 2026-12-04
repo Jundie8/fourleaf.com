@@ -247,7 +247,7 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 
 .hello { text-align: center; margin: clamp(2rem, 6vw, 3rem) 0 0; color: var(--muted); }
 
-/* ---- greenlit: three dots, the demo, the steps ------------------------ */
+/* ---- yourmenu: three dots, the demo, the steps ------------------------ */
 
 .demo { max-width: 38rem; margin: clamp(2rem, 6vw, 3rem) auto 0; padding: 1rem 1rem .9rem; text-align: left; }
 .demo-label { margin: 0 0 .6rem; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
