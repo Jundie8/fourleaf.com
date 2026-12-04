@@ -1,6 +1,6 @@
 # tryfourleaf.com
 
-The Four Leaf site: a home page, the Greenlit app pages (about, support, privacy, terms) and a small
+The Four Leaf site: a home page, the YourMenu app pages (about, support, privacy, terms) and a small
 game. Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
 third-party requests. Merging to `main` deploys it (GitHub Pages, `CNAME` = tryfourleaf.com).
 
@@ -14,8 +14,9 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Home: the clover, the Greenlit card, the lucky patch |
-| `greenlit/` | Greenlit's pages: `index.html`, `support/`, `privacy/`, `terms/` |
+| `index.html` | Home: the clover, the YourMenu card, the lucky patch |
+| `yourmenu/` | YourMenu's pages: `index.html`, `support/`, `privacy/`, `terms/` |
+| `greenlit/` | Redirects from the app's old name to `yourmenu/`; builds already installed link here |
 | `lucky/` | The lucky meadow game (Endless and Daily) |
 | `404.html` | Not-found page, which doubles as a clover hunt |
 | `style.css` | Every style, light and dark, tokens at the top |
@@ -28,7 +29,7 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 - **Nothing from elsewhere.** System fonts, no analytics, no CDN. Each page carries a
   Content-Security-Policy that makes the browser enforce this.
 - **Works without JavaScript.** `site.js` only adds the playful layer. The clover's leaf picker and
-  the Greenlit demo's default state are plain HTML and CSS.
+  the YourMenu demo's default state are plain HTML and CSS.
 - **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off.
 - **The privacy and terms text is legal copy.** Change layout freely; change wording on purpose.
 
