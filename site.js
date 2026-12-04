@@ -1,6 +1,6 @@
 /* Four Leaf: the playful layer. Every page works without this file, and it makes
    no network requests. It adds, where the page has the markup for it:
-   the clover (lean, spin, a ladybug), the lucky patch, the Greenlit diet demo,
+   the clover (lean, spin, a ladybug), the lucky patch, the YourMenu diet demo,
    the Auto/Light/Dark switch, a sticky index for the legal pages, the FAQ's
    expand-all, copy-address, back-to-top, and a leaf rain if you type "luck". */
 (() => {
@@ -154,14 +154,14 @@
     play();
   }
 
-  /* ---- the Greenlit demo: tap a diet, watch the menu re-sort -------------- */
+  /* ---- the YourMenu demo: tap a diet, watch the menu re-sort -------------- */
   function demo(root) {
     // The same three outcomes the app uses. An ingredient the kitchen can leave
     // out (data-hold) makes a dish "ask first"; one the dish is built on makes it "skip".
     const FORBID = { vegan: ['meat', 'fish', 'dairy', 'egg'], gf: ['gluten'], nuts: ['nuts'], mush: ['mushroom'] };
     // a few everyday words people type, mapped to the tags the menu uses
     const SYNONYMS = { milk: 'dairy', cheese: 'dairy', cream: 'dairy', lactose: 'dairy', wheat: 'gluten', flour: 'gluten', bread: 'gluten', pasta: 'gluten', peanut: 'nuts', almond: 'nuts', cashew: 'nuts', seafood: 'fish', pork: 'meat', beef: 'meat' };
-    const LABEL = { go: 'Greenlit', ask: 'Ask first', stop: 'Skip' };
+    const LABEL = { go: 'For you', ask: 'Ask first', stop: 'Skip' };
     const RANK = { go: 0, ask: 1, stop: 2 };
     const chipBox = $('.chips', root);
     const list = $('.dishes', root);
@@ -205,7 +205,7 @@
           if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         });
       }
-      status.textContent = `${count.go} greenlit, ${count.ask} ask first, ${count.stop} skip.` + (note.hidden ? '' : ' ' + note.textContent);
+      status.textContent = `${count.go} for you, ${count.ask} ask first, ${count.stop} skip.` + (note.hidden ? '' : ' ' + note.textContent);
     }
 
     // When the demo first scrolls into view, a scan line sweeps down the list and each

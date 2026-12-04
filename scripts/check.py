@@ -155,7 +155,7 @@ for path in all_pages:
 sitemap = open(os.path.join(ROOT, 'sitemap.xml'), encoding='utf-8').read()
 for path in all_pages:
     rel = os.path.relpath(path, ROOT)
-    if rel == '404.html':
+    if rel == '404.html' or rel.startswith('greenlit' + os.sep):  # old addresses, redirects only
         continue
     url = '/' + rel[:-len('index.html')] if rel.endswith('index.html') else '/' + rel
     if f'https://tryfourleaf.com{url}<' not in sitemap:
