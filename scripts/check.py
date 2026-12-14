@@ -26,8 +26,7 @@ problems = []
 
 def pages():
     for dirpath, dirs, files in os.walk(ROOT):
-        # filmgenie/ is another app's build, a test copy that asks not to be listed: these rules are not its rules.
-        dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules', 'scripts', '.github', 'filmgenie')]
+        dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules', 'scripts', '.github')]
         for name in files:
             if name.endswith('.html'):
                 yield os.path.join(dirpath, name)
