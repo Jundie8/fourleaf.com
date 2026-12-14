@@ -2,9 +2,3 @@
 exclude:
   - README.md
   - scripts
-
-# filmgenie/ is a built copy of another app. Jekyll drops names starting with "_" unless they are listed here.
-include:
-  - _next
-  - "__next*"
-  - "_*Manifest.js"
