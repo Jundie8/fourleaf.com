@@ -36,7 +36,7 @@
 <main id="main" tabindex="-1" class="wrap prose">
   <p class="eyebrow">YourMenu</p>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated 15 December 2026</p>
+  <p class="updated">Last updated 21 December 2026</p>
 
   <p class="lede">YourMenu reads restaurant menus and sorts the dishes against your diet. The personal part, your diets, allergies and the foods you avoid, is worked out on your phone and never sent to us. This page explains exactly what does leave your device, and why.</p>
 
@@ -46,6 +46,7 @@
       <li>Your diets, allergies, food preferences, scan history and the people you add to your table stay on your phone. We never receive them.</li>
       <li>iCloud Sync is optional and off until you turn it on. If you do, your profile and table are also saved to your own private iCloud, which we can’t read. Scans and photos are not synced.</li>
       <li>When you scan a menu, the photos are sent to our server and on to OpenAI so the menu can be read. We don’t keep the photos.</li>
+      <li>Location is optional. If you allow it, the app uses it to fill in which restaurant a menu is from. It goes to Apple Maps for that lookup, never to us, and the app doesn’t save it.</li>
       <li>If you agree when the app first asks, we collect basic usage and crash data, tied to a random ID on your device rather than to your name. It is off until you say yes, and you can change your mind in Settings. There are no accounts.</li>
       <li>Subscriptions are bought through Apple. We never see your payment details. If you subscribe, each scan carries Apple’s signed record of the subscription, so our server knows you have Plus.</li>
       <li>No ads, no tracking across other companies’ apps or websites, and we don’t sell your data.</li>
@@ -76,7 +77,7 @@
   <ul>
     <li><strong>Your diet profile:</strong> the diets you follow, the allergies you flag, your avoid list, and the foods you mark as loved or disliked.</li>
     <li><strong>The people at your table:</strong> if you add the people you eat with (up to five besides you), their names, diets, allergies and avoid lists, so YourMenu can check a menu for the whole table. You can remove anyone at any time.</li>
-    <li><strong>Your scan history:</strong> the menus you’ve scanned, kept until you clear them (up to 50 menus), and your running totals.</li>
+    <li><strong>Your scan history:</strong> the menus you’ve scanned, kept until you clear them (up to 50 menus), and your running totals. If you use location, each menu also keeps the restaurants found nearby (see Location below).</li>
     <li><strong>Menu photos:</strong> the photos behind your recent scans are kept on your phone for up to 28 days, for your 20 most recent scans, so you can check a menu against the original. With Plus they are kept for up to a year, for your 50 most recent scans. If Plus ends, photos older than 28 days, and any beyond your 20 most recent scans, are deleted the next time the app opens or saves a scan. They are excluded from iCloud backups.</li>
     <li><strong>Your settings,</strong> such as appearance and whether iCloud Sync is on.</li>
     <li><strong>A count of this month’s scans,</strong> which the app uses to apply the free plan’s monthly scan allowance.</li>
@@ -97,7 +98,7 @@
   </ul>
 
   <h3>Usage and crash data</h3>
-  <p>If you agree, the app sends basic events to our own database, hosted by Supabase: which screens are opened, which buttons are tapped, when the app is opened or sent to the background, whether a scan completed or failed (and the kind of failure, and how many dishes it found), whether a scan was turned away by the hourly scan limit, whether you matched a menu to a restaurant (not which one), where the Plus paywall was opened from, which plan you chose and how a purchase or restore ended (never the price or your payment details), whether you turned iCloud Sync on or off, and crash diagnostics delivered by iOS. Each event carries your iPhone model, iOS version, app version, a random session ID, and a random install ID.</p>
+  <p>If you agree, the app sends basic events to our own database, hosted by Supabase: which screens are opened, which buttons are tapped, when the app is opened or sent to the background, whether a scan completed or failed (and the kind of failure, and how many dishes it found), whether a scan was turned away by the hourly scan limit, whether a menu was matched to a restaurant (not which one) and, if it wasn’t, why (nothing was found nearby, location was off, or you said it was none of the places listed), where the Plus paywall was opened from, which plan you chose and how a purchase or restore ended (never the price or your payment details), whether you turned iCloud Sync on or off, and crash diagnostics delivered by iOS. Each event carries your iPhone model, iOS version, app version, a random session ID, and a random install ID.</p>
   <ul>
     <li>The install ID is a random code generated the first time you open the app. It isn’t linked to your name, email, Apple ID or advertising identifier. Deleting the app ends its use, and a fresh install creates a new one. The app shows it under <strong>Settings → Privacy &amp; Support → Device ID</strong> (tap to copy), which is what to quote if you ask us to delete data.</li>
     <li>We use these events to keep the app reliable, fix bugs, and decide what to build. We use no third-party analytics or advertising service.</li>
@@ -131,8 +132,14 @@
     <li>None of this says who you are, and it isn’t used for advertising or tracking.</li>
   </ul>
 
-  <h3>Restaurant name search</h3>
-  <p>When you name a menu or look for a restaurant, the text you type may be sent to Apple’s Maps search to suggest matching places. We don’t send your location, and the app doesn’t request it. Apple handles that search under <a href="https://www.apple.com/legal/privacy/" rel="noopener">its privacy policy</a>.</p>
+  <h3>Location (optional)</h3>
+  <p>YourMenu can use your location to fill in which restaurant a menu is from. iOS asks for your permission the first time, and everything else works without it.</p>
+  <ul>
+    <li><strong>When it’s used:</strong> when you scan a menu you’ve just photographed with the app’s camera, or when you tap the line at the top of a menu that asks where it was. The app reads your precise location once each time, only while you’re using it, and never in the background.</li>
+    <li><strong>Where it goes:</strong> to Apple Maps, to find places nearby that serve food. Apple handles that lookup under <a href="https://www.apple.com/legal/privacy/" rel="noopener">its privacy policy</a>. Your location is never sent to us or to OpenAI.</li>
+    <li><strong>What’s kept:</strong> not your location itself. The menu keeps up to 20 of the restaurants found, with details such as their names, addresses and phone numbers, so you can say later which one it was. That list shows roughly where you were. It stays on your phone with your scan history, and <strong>Clear Scan History</strong> deletes it.</li>
+    <li><strong>Turning it off:</strong> use iOS Settings at any time. Menus you’ve already scanned keep the restaurants they found.</li>
+  </ul>
 
   <h3>Your IP address</h3>
   <p>Our scanning service sees the IP address your request comes from, as any internet service does. We use it to enforce a limit on scans per hour, so the service can’t be run up by abuse. For this the service keeps two counters, one for your install ID and one for the IP address (so that one network can’t be used to get around the per-install limit). The IP address is not stored in its own counter: the service first scrambles it with a secret key that only it holds, and the counter is filed under that scrambled value, which can’t be turned back into your address. Each counter is only a number and a time. Routine cleanup removes a counter once it has been idle for more than two hours; the cleanup runs when the service next handles a scan, so in a quiet period a counter can stay longer. The IP address isn’t joined to your scans or your usage events, and it isn’t shared. Our hosting provider may also keep its own standard infrastructure logs.</p>
@@ -140,7 +147,7 @@
   <h2 id="what-we-don-t-do">What we don’t do</h2>
   <ul>
     <li><strong>No accounts.</strong> This version doesn’t ask you to sign in, and we collect no name or email address. iCloud Sync and purchases use the Apple Account already on your phone, which we never see.</li>
-    <li><strong>No location.</strong> The app doesn’t request or use your location.</li>
+    <li><strong>No location sent to us.</strong> We never receive your location, and the app doesn’t follow it in the background.</li>
     <li><strong>No advertising and no cross-app tracking.</strong> There is no ad network or attribution service in the app. Nothing about you is combined with data from other companies’ apps or websites, so the app doesn’t ask for App Tracking Transparency permission.</li>
     <li><strong>No sale or sharing.</strong> We don’t sell your information or share it for cross-context behavioural advertising, as those terms are used in California law, and we don’t sell data to brokers.</li>
   </ul>
@@ -152,7 +159,7 @@
     <tbody>
       <tr><td>Supabase</td><td>Menu photos in transit; usage and crash events; IP addresses; install IDs, scan counts and app verification keys; subscription status</td><td>Hosts the scanning service and our database</td></tr>
       <tr><td>OpenAI</td><td>Menu photos</td><td>Reads the menu from the photos</td></tr>
-      <tr><td>Apple</td><td>Restaurant name searches; App Store distribution; purchases and subscriptions; requests to certify the app’s security key; your iCloud copy, if you turn on iCloud Sync</td><td>Suggests matching restaurants; delivers the app; takes payment and manages Plus; confirms the app is genuine; stores your synced profile in your private iCloud</td></tr>
+      <tr><td>Apple</td><td>Your location for the restaurant lookup, if you allow it; App Store distribution; purchases and subscriptions; requests to certify the app’s security key; your iCloud copy, if you turn on iCloud Sync</td><td>Finds restaurants nearby; delivers the app; takes payment and manages Plus; confirms the app is genuine; stores your synced profile in your private iCloud</td></tr>
     </tbody>
   </table>
   </div>
@@ -177,6 +184,7 @@
     <li><strong>Turn iCloud Sync on or off</strong> with Profile → Settings → iCloud Sync, and <strong>remove people</strong> from your table with Profile → Settings → People at my table.</li>
     <li><strong>Manage or cancel Plus</strong> in your Apple Account’s subscription settings. Apple handles billing and refunds, not us.</li>
     <li><strong>Revoke camera or photo access</strong> any time in iOS Settings. The app uses them only to capture or select menu photos.</li>
+    <li><strong>Turn location off</strong> any time in iOS Settings. The app uses it only to fill in the restaurant.</li>
     <li><strong>Access, correction, deletion.</strong> Depending on where you live, you may have rights over your personal information, for example under the GDPR or UK GDPR (access, rectification, erasure, restriction, portability, objection) or under California and other US state privacy laws. We hold no name or email for you, so we can usually act on data only if it can be tied to your install ID, which the app shows under Settings → Privacy &amp; Support → Device ID. Write to <a href="mailto:support@tryfourleaf.com">support@tryfourleaf.com</a> with that ID and we’ll help where we reasonably can, and respond within 30 days. Usage events tied to an install ID are deleted on request.</li>
     <li>Where the GDPR applies, our legal basis for reading menu photos is performance of the service you asked for, and for usage and crash events it is your consent, which you can withdraw at any time in Settings, and for scan limiting and app verification it is our legitimate interest in keeping the app reliable and affordable to run. For checking your subscription it is performance of the service you paid for. You may object to processing based on our legitimate interest, and you may complain to your local data protection authority.</li>
   </ul>
@@ -191,7 +199,7 @@
   <p>Traffic between the app and our service is encrypted in transit. Access to our servers is restricted, and the app can add usage events to our analytics table but cannot read or change what is already stored in it. Your iCloud copy is protected by your Apple Account and Apple’s iCloud security, and we have no access to it.</p>
 
   <h2 id="changes-to-this-policy">Changes to this policy</h2>
-  <p>If we change what the app collects, we’ll update this page and the date above before the change ships. Material changes, such as adding accounts or collecting location, will be described here explicitly.</p>
+  <p>If we change what the app collects, we’ll update this page and the date above before the change ships. Material changes, such as adding accounts or sending your location to us, will be described here explicitly.</p>
 
   <h2 id="contact">Contact</h2>
   <p><a href="mailto:support@tryfourleaf.com">support@tryfourleaf.com</a></p>
