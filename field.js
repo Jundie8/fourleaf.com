@@ -274,12 +274,52 @@ void main() {
   gl_Position = vec4(uAt + vec2(q.x * c + q.y * s, q.y * c - q.x * s) * uSize * vec2(1. / uAsp, 1.), 0., 1.);
 }`;
   const BUG_F = COMMON + `
-in vec2 q; uniform float uTurn, uWalk, uOpen, uAlpha; out vec4 o;
+in vec2 q; uniform float uTurn, uWalk, uOpen, uAlpha, uSide, uFar; out vec4 o; // uSide: 1 seen from the side (flying), 0 from above
 float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
 vec4 col = vec4(0.);
 void over(vec3 c, float a) { col = vec4(c * a + col.rgb * (1. - a), a + col.a * (1. - a)); }
-void main() {
-  float px = fwidth(q.x) * .8, c = cos(uTurn), s = sin(uTurn), side = q.x < 0. ? -1. : 1.;
+float oval(vec2 p, vec2 c, vec2 r, float a) { p -= c; float k = cos(a), l = sin(a); return length(vec2(p.x * k + p.y * l, p.y * k - p.x * l) / r); }
+vec3 ball(vec2 p, vec2 c, vec2 r, float a) { // the normal of an egg shape, for shading
+  p -= c; float k = cos(a), l = sin(a); vec2 e = vec2(p.x * k + p.y * l, p.y * k - p.x * l) / r;
+  vec3 n = vec3(e / r * min(r.x, r.y), sqrt(max(1. - dot(e, e), 0.)) + .08); n.xy = vec2(n.x * k - n.y * l, n.x * l + n.y * k); return normalize(n);
+}
+void shell(vec2 p, vec2 c, vec2 r, float a, float px, vec3 sun, float shade) { // one raised red wing case
+  float e = oval(p, c, r, a); vec3 n = ball(p, c, r, a), dark = vec3(.022, .02, .022);
+  vec3 k = mix(vec3(.4, .018, .012), vec3(.8, .09, .025), n.z);
+  vec2 d = p - c; d = vec2(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a)) / r;
+  float sp = min(length((d - vec2(.45, .1)) * vec2(1., .55)) - .19, min(length((d - vec2(-.1, .3)) * vec2(1., .55)) - .2, length((d - vec2(-.52, -.15)) * vec2(1., .55)) - .17));
+  k = mix(k, dark, smoothstep(px, -px, sp));
+  k = k * (.22 + 1.05 * max(dot(n, sun), 0.)) + vec3(1., .95, .88) * .7 * pow(max(dot(n, normalize(sun + vec3(0., 0., 1.))), 0.), 50.);
+  over(k * shade, smoothstep(1. + px * 2., 1. - px * 2., e));
+}
+void sideView(vec2 p, float px) { // p.x forward, p.y up; the legs hang, the shell is raised and the wings beat above the back
+  vec3 sun = normalize(vec3(.35, .8, .6)), dark = vec3(.022, .02, .022);
+  shell(p, vec2(.1, .74), vec2(.68, .36), 1.95, px, sun, .6);
+  for (int i = 0; i < 3; i++) {
+    float a = mix(1.75, 2.75, float(i) * .5) + .25 * sin(uT * 43. + float(i) * 2.1);
+    vec2 c = vec2(.12, .26) + vec2(cos(a), sin(a)) * .78;
+    float e = oval(p, c, vec2(.8, .25), a);
+    over(vec3(.78, .86, .8), smoothstep(1.03, .92, e) * (.16 + .2 * smoothstep(.7, 1., e)));
+  }
+  for (int k = 0; k < 2; k++) for (int i = 0; i < 3; i++) { // far legs, then near ones
+    float f = float(i), far = 1. - float(k), sway = .05 * sin(uT * 5. + f * 1.3 + far);
+    vec2 hip = vec2(.42 - f * .3 + far * .09, -.2), knee = hip + vec2(.1 - f * .1, -.27), foot = knee + vec2(-.2 - f * .03 + sway, -.24);
+    over(dark + .03 + far * .05, smoothstep(px, -px, min(seg(p, hip, knee) - .045, seg(p, knee, foot) - .028)));
+  }
+  vec2 ac = vec2(-.14, -.03), ar = vec2(.7, .31); vec3 n = ball(p, ac, ar, -.06); // the body
+  float ring = smoothstep(0., .35, abs(fract(p.x * 4.2) - .5));
+  over((dark + vec3(.05, .032, .025) * ring) * (.5 + 1.5 * max(dot(n, sun), 0.)) + .1 * pow(max(dot(n, normalize(sun + vec3(0., 0., 1.))), 0.), 30.), smoothstep(1. + px * 2., 1. - px * 2., oval(p, ac, ar, -.06)));
+  over(dark + .03, smoothstep(px, -px, min(min(seg(p, vec2(.93, .06), vec2(1.14, .26)), seg(p, vec2(.95, .02), vec2(1.2, .16))) - .02, min(length(p - vec2(1.15, .27)), length(p - vec2(1.21, .165))) - .04)));
+  vec2 hc = vec2(.84, -.02), hr = vec2(.2, .2); n = ball(p, hc, hr, 0.); // head and eye
+  over(dark + .12 * max(dot(n, sun), 0.), smoothstep(1. + px * 4., 1. - px * 4., oval(p, hc, hr, 0.)));
+  over(vec3(.6, .62, .56), smoothstep(px, -px, length(p - vec2(.9, .04)) - .035));
+  vec2 cc = vec2(.55, .08), cr = vec2(.29, .32); n = ball(p, cc, cr, -.25); // the collar and its pale mark
+  vec3 col2 = mix(dark, vec3(.86, .84, .74), smoothstep(px, -px, length((p - vec2(.63, .1)) / vec2(1., 1.3)) - .1));
+  over(col2 * (.35 + .8 * max(dot(n, sun), 0.)) + .25 * pow(max(dot(n, normalize(sun + vec3(0., 0., 1.))), 0.), 40.), smoothstep(1. + px * 3., 1. - px * 3., oval(p, cc, cr, -.25)));
+  shell(p, vec2(-.1, .56), vec2(.74, .42), 2.4, px, sun, 1.);
+}
+void topView(vec2 q) {
+  float px = max(fwidth(q.x), fwidth(q.y)) * .8, c = cos(uTurn), s = sin(uTurn), side = q.x < 0. ? -1. : 1.;
   vec2 m = vec2(abs(q.x), q.y);
   vec3 sun = normalize(vec3(.6, .75, .75)); sun.xy = vec2(sun.x * c - sun.y * s, sun.x * s + sun.y * c); // turned into the bug's own frame
   vec3 dark = vec3(.022, .02, .022);
@@ -329,6 +369,15 @@ void main() {
     lit2 *= mix(1., .45, smoothstep(.8, 1., br));
     over(lit2, smoothstep(1. + px, 1. - px * 1.5, br) * smoothstep(-px * 1.5, 0., w.x));
   }
+}
+void main() {
+  // landing is a roll: the side turns away as the back comes round
+  float roll = (1. - uSide) * 1.5708, k = smoothstep(.35, .65, uSide), px = max(fwidth(q.x), fwidth(q.y)) * .8;
+  vec4 side = vec4(0.);
+  if (k > 0.) { sideView(vec2(q.y, -q.x / max(cos(roll), .4)), px); side = col; col = vec4(0.); }
+  if (k < 1.) topView(vec2(q.x / max(sin(roll), .4), q.y));
+  col = mix(col, side, k);
+  col.rgb = mix(col.rgb, fog * col.a, uFar); // distance takes the edge off the colours
   o = col * uAlpha;
 }`;
 
@@ -690,12 +739,12 @@ void main() {
     sway = calm ? 0.4 : sway + swayV * dt;
     // and the head turns like a pinwheel: a gust whips it up quickly, then it winds down slowly.
     // It nearly stops under a mouse or a keyboard focus ring, so a leaf is easy to pick.
-    const landing = flight && flight.t > 0.5; // the wind drops as the ladybug comes in to land
+    const landing = flight && !flight.off && flight.t > 0.5; // the wind drops as the ladybug comes in to land
     const held = landing || (HOME && (box.classList.contains('spinning') || box.querySelector(':focus-visible'))) || (pointer.mouse && pointer.on
       && Math.hypot((pointer.x - u) * W, (pointer.y - 1 + (2 * hero.y) / H) * H) / 2 < 62 * hero.unit);
     const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL + pan, HERO) + Math.min(Math.abs(shove) * 5, 7);
     whirlV = ease(whirlV, held ? 0 : blow, held ? 7 : blow > whirlV ? 2.6 : 0.9);
-    const strong = flight && flight.t < 0.5 ? 1 : smooth(1.4, 4.6, blow); // it rides in on a gust
+    const strong = flight && !flight.off && flight.t < 0.5 ? 1 : smooth(1.4, 4.6, blow); // it rides in on a gust
     breeze = calm ? 0 : ease(breeze, strong, strong > breeze ? 2.4 : 0.8);
     air += dt * (0.25 + 1.1 * breeze);
     whirl = calm ? 0 : (whirl + whirlV * dt) % TAU;
@@ -784,7 +833,7 @@ void main() {
   // In from the left edge on the wind, low over the field and under the text, then up to its leaf.
   function flyIn(tx, ty, facing, dt) {
     if (!flight) {
-      const card = stage.querySelector('.card'), low = card ? card.getBoundingClientRect().bottom + scrollY + 58 : 0;
+      const card = stage.querySelector('.card'), low = card ? card.getBoundingClientRect().bottom + scrollY + 34 : 0;
       flight = { t: 0, x: -50, y: wide ? clamp(low, hero.y, H - 50) : hero.y + 20 * hero.unit, turn: Math.PI / 2, px: -50, py: 0 };
       flight.py = flight.y;
     }
@@ -792,18 +841,32 @@ void main() {
     f.t = still.matches ? 1 : Math.min(1, f.t + dt / 4.4);
     const t = f.t, along = 1 - (1 - t) ** 1.8, up = smooth(0.35, 1, t), loose = 1 - smooth(0.6, 1, t);
     const x = f.x + (tx - f.x) * along;
-    const y = f.y + (ty - f.y) * up + loose * hero.unit * (5 * Math.sin(t * 15) + 1.5 * Math.sin(t * 41));
+    const y = f.y + (ty - f.y) * up + loose * hero.unit * (4 * Math.sin(t * 15) + 1.2 * Math.sin(t * 41));
     const aim = Math.atan2(x - f.px, f.py - y), near = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
-    if (t < 0.9) f.turn += (near(f.turn, aim) - f.turn) * (1 - Math.exp(-dt * 7));
-    else f.turn += (near(f.turn, facing) - f.turn) * smooth(0.9, 1, t);
+    // level flight with a slight climb of the nose; it only turns to match the leaf once its feet are down
+    const level = Math.PI / 2 + clamp((aim - Math.PI / 2) * 0.4, -0.35, 0.35) - 0.12;
+    if (t < 0.93) f.turn += (near(f.turn, level) - f.turn) * (1 - Math.exp(-dt * 6));
+    else f.turn += (near(f.turn, facing) - f.turn) * smooth(0.93, 1, t);
     f.px = x;
     f.py = y;
-    wings = 1;
-    const at = { x, y, turn: f.turn, size: 1 + 0.75 * (1 - smooth(0.45, 1, t)) };
+    const at = { x, y, turn: f.turn, size: 0.62 + 0.38 * smooth(0.5, 1, t), side: 1 - smooth(0.87, 0.97, t), far: 0.22 * (1 - smooth(0.4, 0.9, t)) };
+    wings = at.side; // folding as it rolls upright onto the leaf
     if (t === 1) { flight = null; bug.dispatchEvent(new Event('landed')); }
     return at;
   }
+  // Poked: it rolls back onto its side and leaves with the wind, up and away to the right.
+  function flyOff(x, y, facing, dt) {
+    if (!flight) flight = { t: 0, x, y, turn: facing, off: true };
+    const f = flight, near = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    f.t = Math.min(1, f.t + dt / 1.2);
+    f.turn += (near(f.turn, Math.PI / 2 - 0.4) - f.turn) * (1 - Math.exp(-dt * 14));
+    return {
+      x: f.x + 300 * f.t ** 1.7, y: f.y - 190 * f.t ** 1.3 + 5 * Math.sin(f.t * 16), turn: f.turn,
+      size: 1 - 0.4 * f.t, side: smooth(0, 0.22, f.t), far: 0.25 * f.t,
+    };
+  }
   function ladybug(dx, turn, dt) {
+    if (bug && !bug.isConnected) flight = null;
     if (!bug || !bug.isConnected) { bug = box.querySelector('.bug'); bugStyle = bug && getComputedStyle(bug); }
     const alpha = bug ? +bugStyle.opacity : 0;
     if (alpha < 0.01) return;
@@ -812,16 +875,19 @@ void main() {
     const bx = x - 60 * hero.unit, by = y - 54 * hero.unit, c = Math.cos(spin), s = Math.sin(spin);
     const flying = bug.classList.contains('fly');
     let px = hero.x + dx + bx * c - by * s, py = hero.y + Math.abs(dx) * 0.12 + bx * s + by * c;
-    let facing = spin + ((parseFloat(bugStyle.rotate) || 0) * Math.PI) / 180, grow = 1;
-    if (bug.classList.contains('in')) ({ x: px, y: py, turn: facing, size: grow } = flyIn(px, py, facing, dt));
+    let facing = spin + ((parseFloat(bugStyle.rotate) || 0) * Math.PI) / 180, grow = 1, side = 0, far = 0;
+    if (bug.classList.contains('in')) ({ x: px, y: py, turn: facing, size: grow, side, far } = flyIn(px, py, facing, dt));
+    else if (flying) ({ x: px, y: py, turn: facing, size: grow, side, far } = flyOff(px, py, facing, dt));
     else wings = Math.max(0, wings - dt / 0.35); // folded away once it's down
     const p = P.bug;
     setUp(p);
     gl.disable(gl.DEPTH_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform2f(p.u('uAt'), (px / W) * 2 - 1, 1 - (2 * py) / H);
-    gl.uniform1f(p.u('uSize'), (2 * 4.4 * hero.unit * (parseFloat(bugStyle.scale) || 1) * (flying ? 1 : 1.6 - 0.6 * alpha) * grow) / H);
+    gl.uniform1f(p.u('uSize'), (2 * 4.4 * hero.unit * grow) / H);
     gl.uniform1f(p.u('uTurn'), facing);
+    gl.uniform1f(p.u('uSide'), side);
+    gl.uniform1f(p.u('uFar'), far);
     gl.uniform1f(p.u('uWalk'), bug.classList.contains('walking') ? 1 : 0);
     gl.uniform1f(p.u('uOpen'), flying ? 1 : Math.max(wings, smooth(1, 0.6, alpha)));
     gl.uniform1f(p.u('uAlpha'), alpha);

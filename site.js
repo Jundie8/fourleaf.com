@@ -309,7 +309,7 @@
       bug.animate({
         translate: [at(far, 90), at(far * 0.45, 120), at(far * 0.12, 30), at(0, 0)],
         rotate: ['90deg', '80deg', '50deg', '0deg'],
-        scale: [2, 1.9, 1.5, 1],
+        scale: [0.7, 0.7, 0.85, 1],
       }, { duration: 3800, easing: 'cubic-bezier(.3, .5, .4, 1)' }).onfinish = () => bug.dispatchEvent(new Event('landed'));
     }, 4000);
   }
