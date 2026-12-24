@@ -1,17 +1,14 @@
-/* Four Leaf: the playful layer. Every page works without this file, and it makes
+/* Four Leaf Labs: the playful layer. Every page works without this file, and it makes
    no network requests. It adds, where the page has the markup for it:
-   the clover (lean, spin, a ladybug), the lucky patch, the YourMenu diet demo,
-   the Auto/Light/Dark switch, a sticky index for the legal pages, the FAQ's
+   the clover (lean, spin, a ladybug), the YourMenu diet demo,
+   a sticky index for the legal pages, the FAQ's
    expand-all, copy-address, back-to-top, and a leaf rain if you type "luck". */
 (() => {
   'use strict';
 
-  const NS = 'http://www.w3.org/2000/svg';
-  const LEAF = 'M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z';
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const pick = list => list[Math.floor(Math.random() * list.length)];
 
   /* A handful of leaves thrown from a point. Skipped when motion is reduced. */
   function burst(x, y) {
@@ -39,129 +36,16 @@
     }
   }
 
-  /* The wind takes everything that wasn't lucky, nearest first. */
-  function blowAway(grid, found) {
-    const items = [...grid.children];
-    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    const at = items.indexOf(found);
-    items.forEach((b, i) => {
-      if (b === found) return;
-      const d = Math.hypot((i % cols) - (at % cols), Math.floor(i / cols) - Math.floor(at / cols));
-      b.style.setProperty('--d', Math.round(d * 40) + 'ms');
-      b.style.setProperty('--gx', 70 + Math.random() * 170 + 'px');
-      b.style.setProperty('--gy', -140 + Math.random() * 210 + 'px');
-      b.style.setProperty('--gr', 120 + Math.random() * 320 + 'deg');
-    });
-  }
-
-  /* ---- the lucky patch -------------------------------------------------- */
-  // Finding the lucky clover turns the tab icon gold until you play again.
-  const icon = $('link[rel="icon"]');
-  const iconHref = icon && icon.href;
-  const goldIcon = 'data:image/svg+xml,' + encodeURIComponent(
-    `<svg xmlns="${NS}" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#f59e0b"/><g fill="#fff8ec" transform="translate(50 50)">` +
-    [0, 90, 180, 270].map(r => `<path d="${LEAF}" transform="rotate(${r}) translate(0 -3)"/>`).join('') + '</g></svg>');
-  const lucky = on => { if (icon) icon.href = on ? goldIcon : iconHref; };
-
-  function clover(leaves) {
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '-40 -40 80 80');
-    svg.setAttribute('aria-hidden', 'true');
-    const turn = Math.random() * 360;
-    for (let i = 0; i < leaves; i++) {
-      const p = document.createElementNS(NS, 'path');
-      p.setAttribute('d', LEAF);
-      p.setAttribute('transform', `rotate(${turn + (360 / leaves) * i}) translate(0 -1) scale(1.05)`);
-      svg.appendChild(p);
-    }
-    svg.style.width = svg.style.height = 66 + Math.random() * 14 + '%';
-    return svg;
-  }
-
-  function patch(root) {
-    const N = 18;
-    const COLS = 6;
-    const grid = $('.patch-grid', root);
-    const msg = $('.patch-msg', root);
-    const again = $('.patch-again', root);
-    const home = $('.patch-home', root);
-    const nope = ['Just three leaves.', 'Not that one.', 'So close. Not quite.', 'Keep looking.', 'Three leaves. Try again.'];
-    let target, tries, done, lastDist;
-
-    function play() {
-      grid.replaceChildren();
-      grid.classList.remove('done');
-      target = Math.floor(Math.random() * N);
-      tries = 0;
-      done = false;
-      lastDist = null;
-      msg.textContent = '';
-      again.hidden = true;
-      lucky(false);
-      if (home) home.hidden = true;
-      for (let i = 0; i < N; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.tabIndex = i ? -1 : 0; // one tab stop; arrow keys move around the patch
-        b.setAttribute('aria-label', `Clover ${i + 1} of ${N}`);
-        b.appendChild(clover(i === target ? 4 : 3));
-        grid.appendChild(b);
-      }
-    }
-
-    grid.addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b || done || b.classList.contains('miss')) return;
-      tries++;
-      if (b === grid.children[target]) {
-        done = true;
-        b.classList.add('found');
-        b.setAttribute('aria-label', 'The four-leaf clover');
-        grid.classList.add('done');
-        blowAway(grid, b);
-        const r = b.getBoundingClientRect();
-        burst(r.left + r.width / 2, r.top + r.height / 2);
-        lucky(true);
-        if (!calm() && navigator.vibrate) navigator.vibrate([12, 50, 12]);
-        msg.textContent = tries === 1 ? 'First try. Absurdly lucky.' : `Found it in ${tries} tries. Lucky you.`;
-        again.hidden = false;
-        if (home) home.hidden = false;
-      } else {
-        b.classList.add('miss');
-        const at = [...grid.children].indexOf(b);
-        b.setAttribute('aria-label', `Clover ${at + 1}, three leaves`);
-        // warmer / colder, measured in grid steps from the lucky one
-        const dist = Math.hypot((at % COLS) - (target % COLS), Math.floor(at / COLS) - Math.floor(target / COLS));
-        msg.textContent = lastDist === null ? pick(nope) : dist < lastDist * 0.85 ? 'Warmer.' : dist > lastDist * 1.15 ? 'Colder.' : 'Not that one.';
-        lastDist = dist;
-      }
-    });
-
-    grid.addEventListener('keydown', e => {
-      const items = [...grid.children];
-      const i = items.indexOf(document.activeElement);
-      if (i < 0) return;
-      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLS, ArrowUp: -COLS }[e.key];
-      const j = e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : step === undefined ? -1 : Math.min(N - 1, Math.max(0, i + step));
-      if (j < 0) return;
-      e.preventDefault();
-      items[i].tabIndex = -1;
-      items[j].tabIndex = 0;
-      items[j].focus();
-    });
-
-    again.addEventListener('click', () => { play(); grid.children[0].focus({ preventScroll: true }); });
-    play();
-  }
-
   /* ---- the YourMenu demo: tap a diet, watch the menu re-sort -------------- */
   function demo(root) {
-    // The same three outcomes the app uses. An ingredient the kitchen can leave
-    // out (data-hold) makes a dish "ask first"; one the dish is built on makes it "skip".
+    // The app's own three outcomes and rules. An ingredient the kitchen can leave out (data-hold)
+    // makes a dish "With a tweak"; one it is built on makes it "Not for you". So does anything on
+    // the allergy list, always: the app never suggests asking for an allergen to be removed.
+    const ALLERGY = ['nuts'];
     const FORBID = { vegan: ['meat', 'fish', 'dairy', 'egg'], gf: ['gluten'], nuts: ['nuts'], mush: ['mushroom'] };
     // a few everyday words people type, mapped to the tags the menu uses
     const SYNONYMS = { milk: 'dairy', cheese: 'dairy', cream: 'dairy', lactose: 'dairy', wheat: 'gluten', flour: 'gluten', bread: 'gluten', pasta: 'gluten', peanut: 'nuts', almond: 'nuts', cashew: 'nuts', seafood: 'fish', pork: 'meat', beef: 'meat' };
-    const LABEL = { go: 'For you', ask: 'Ask first', stop: 'Skip' };
+    const LABEL = { go: 'For you', ask: 'With a tweak', stop: 'Not for you' };
     const RANK = { go: 0, ask: 1, stop: 2 };
     const chipBox = $('.chips', root);
     const list = $('.dishes', root);
@@ -189,7 +73,8 @@
         const ings = $$('.ings span', li);
         const hits = ings.filter(i => i.dataset.t.split(' ').some(t => forbid.has(t)) || custom.some(w => matches(w, i)));
         ings.forEach(i => i.classList.toggle('hit', hits.includes(i)));
-        const state = !hits.length ? 'go' : hits.every(i => i.hasAttribute('data-hold')) ? 'ask' : 'stop';
+        const allergic = hits.some(i => i.dataset.t.split(' ').some(t => forbid.has(t) && ALLERGY.includes(t)));
+        const state = !hits.length ? 'go' : !allergic && hits.every(i => i.hasAttribute('data-hold')) ? 'ask' : 'stop';
         li.dataset.state = state;
         $('.tag', li).textContent = LABEL[state];
         count[state]++;
@@ -205,7 +90,7 @@
           if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         });
       }
-      status.textContent = `${count.go} for you, ${count.ask} ask first, ${count.stop} skip.` + (note.hidden ? '' : ' ' + note.textContent);
+      status.textContent = `${count.go} for you, ${count.ask} with a tweak, ${count.stop} not for you.` + (note.hidden ? '' : ' ' + note.textContent);
     }
 
     // When the demo first scrolls into view, a scan line sweeps down the list and each
@@ -310,10 +195,13 @@
   }
 
   /* ---- drag the clover to spin it; let go and it coasts ----------------------- */
+  // With the clover field running, field.js does the turning (it has the wind to reckon with);
+  // this still tells a drag from a click.
   function spin(root) {
     if (calm()) return;
     const box = $('.clover-box', root);
     let angle = 0, velocity = 0, down = null, moved = false, frame = 0, lastX = 0, lastT = 0;
+    const field = () => document.documentElement.classList.contains('scene-on');
     const set = a => { angle = a; box.style.setProperty('--spin', a.toFixed(1) + 'deg'); };
 
     function coast() {
@@ -337,7 +225,7 @@
       const dx = e.clientX - lastX;
       const now = performance.now();
       velocity = Math.max(-26, Math.min(26, (dx * 0.8) / Math.max(1, (now - lastT) / 16)));
-      set(angle + dx * 0.8);
+      if (!field()) set(angle + dx * 0.8);
       lastX = e.clientX;
       lastT = now;
     });
@@ -345,7 +233,7 @@
       if (!down || e.pointerId !== down.id) return;
       down = null;
       box.classList.remove('spinning');
-      if (moved && Math.abs(velocity) > 0.3) frame = requestAnimationFrame(coast);
+      if (moved && !field() && Math.abs(velocity) > 0.3) frame = requestAnimationFrame(coast);
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
@@ -353,7 +241,7 @@
     box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   }
 
-  /* ---- a ladybug wanders the clover; poke it and it flies off --------------- */
+  /* ---- a ladybug flies in and wanders the clover; poke it and it flies off --------------- */
   function ladybug(root) {
     if (calm()) return;
     const box = $('.clover-box', root);
@@ -364,7 +252,7 @@
 
     const spots = [[60, 25], [90, 54], [60, 83], [30, 54]]; // the middle of each leaf, in the clover's 120-unit space
     const scale = () => box.clientWidth / 120;
-    let x = 60, y = 134, heading = 0, last = -1, timer = 0, gone = false;
+    let x = 60, y = 25, heading = 0, last = -1, timer = 0, gone = false;
 
     function walkTo(nx, ny) {
       let a = (Math.atan2(nx - x, -(ny - y)) * 180) / Math.PI;
@@ -385,10 +273,20 @@
         let i;
         do { i = Math.floor(Math.random() * spots.length); } while (i === last);
         last = i;
-        walkTo(spots[i][0] + (Math.random() - 0.5) * 8, spots[i][1] + (Math.random() - 0.5) * 8);
+        walkTo(60, 54); // through the middle, so it never walks on air
+        timer = setTimeout(() => {
+          walkTo(spots[i][0] + (Math.random() - 0.5) * 8, spots[i][1] + (Math.random() - 0.5) * 8);
+          timer = setTimeout(wander, 4200 + Math.random() * 3200);
+        }, 2600);
+        return;
       }
       timer = setTimeout(wander, 4200 + Math.random() * 3200);
     }
+
+    bug.addEventListener('landed', () => {
+      bug.classList.replace('in', 'on');
+      timer = setTimeout(wander, 3500);
+    }, { once: true });
 
     bug.addEventListener('click', () => {
       gone = true;
@@ -402,11 +300,21 @@
     setTimeout(() => {
       bug.style.setProperty('--x', x * scale() + 'px');
       bug.style.setProperty('--y', y * scale() + 'px');
-      box.appendChild(bug);
-      bug.getBoundingClientRect(); // settle the start position before it moves
-      bug.classList.add('on');
-      timer = setTimeout(wander, 700);
-    }, 6500);
+      const walk = document.createElement('i'); // turns with the leaves when the clover is spun
+      walk.className = 'bug-walk';
+      walk.appendChild(bug);
+      box.appendChild(walk);
+      bug.classList.add('in');
+      // The clover field flies it in and says when it has landed. Without the field it comes in a simpler way.
+      if (document.documentElement.classList.contains('scene-on')) return;
+      const at = (dx, dy) => `${(x * scale() + dx).toFixed(1)}px ${(y * scale() + dy).toFixed(1)}px`;
+      const far = -box.getBoundingClientRect().left - x * scale() - 40;
+      bug.animate({
+        translate: [at(far, 90), at(far * 0.45, 120), at(far * 0.12, 30), at(0, 0)],
+        rotate: ['90deg', '80deg', '50deg', '0deg'],
+        scale: [0.7, 0.7, 0.85, 1],
+      }, { duration: 3800, easing: 'cubic-bezier(.3, .5, .4, 1)' }).onfinish = () => bug.dispatchEvent(new Event('landed'));
+    }, 4000);
   }
 
   /* ---- long pages get a clover that shows reading progress ----------------- */
@@ -466,53 +374,6 @@
       clearTimeout(timer);
       timer = setTimeout(() => { btn.textContent = 'Copy address'; btn.classList.remove('done'); status.textContent = ''; }, 2200);
     });
-  }
-
-  /* ---- Auto / Light / Dark, remembered on this device ------------------------ */
-  function theme() {
-    const KEY = 'fl-theme';
-    const root = document.documentElement;
-    const footer = $('.site-footer .wrap');
-    if (!footer) return;
-    const metas = $$('meta[name="theme-color"]');
-    const originals = metas.map(m => m.content);
-    const bg = { light: '#fff8ec', dark: '#1a1814' };
-    const ICONS = {
-      auto: '<circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/>',
-      light: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
-      dark: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
-    };
-    const LABELS = { auto: 'Match my device', light: 'Light', dark: 'Dark' };
-    const read = () => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } };
-
-    const box = $('[data-theme-slot]', footer);
-    if (!box) return;
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', 'Colour theme');
-    const buttons = Object.keys(ICONS).map(mode => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.mode = mode;
-      b.setAttribute('aria-label', LABELS[mode]);
-      b.title = LABELS[mode];
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[mode]}</svg>`;
-      box.appendChild(b);
-      return b;
-    });
-
-    function apply(mode) {
-      if (mode === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = mode;
-      metas.forEach((m, i) => { m.content = mode === 'auto' ? originals[i] : bg[mode]; });
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    }
-    box.addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      try { b.dataset.mode === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, b.dataset.mode); } catch (err) { /* private mode: it still works for this visit */ }
-      apply(b.dataset.mode);
-    });
-    addEventListener('storage', e => { if (e.key === KEY) apply(read()); }); // another tab changed it
-    apply(read());
   }
 
   /* ---- legal pages: section links, and a sticky "you are here" index on wide screens ---- */
@@ -628,20 +489,15 @@
   // Printed pages should show every answer.
   addEventListener('beforeprint', () => $$('details').forEach(d => (d.open = true)));
 
-  $$('[data-patch]').forEach(patch);
   $$('[data-demo]').forEach(demo);
   $$('.clover').forEach(lean);
   $$('.clover').forEach(spin);
   $$('.clover').forEach(ladybug);
   $$('[data-copy]').forEach(copyButton);
-  theme();
   legal();
   faqTools();
   toTop();
   openFromHash();
 
-  // lucky.js (the game page) borrows these
-  window.fourleaf = { NS, LEAF, calm, burst };
-
-  console.log('%c Four Leaf %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
+  console.log('%c Four Leaf Labs %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
 })();

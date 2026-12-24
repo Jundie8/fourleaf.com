@@ -1,7 +1,6 @@
 # tryfourleaf.com
 
-The Four Leaf site: a home page, the YourMenu app pages (about, support, privacy, terms) and a small
-game. Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
+The Four Leaf Labs site: a home page, the YourMenu app pages (about, support, privacy, terms). Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
 third-party requests. Merging to `main` deploys it (GitHub Pages, `CNAME` = tryfourleaf.com).
 
 ## Look at it
@@ -14,14 +13,13 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Home: the clover, the YourMenu card, the lucky patch |
+| `index.html` | Home, a single screen: the clover field and the YourMenu card. Contact and legal links live under the two tabs |
 | `yourmenu/` | YourMenu's pages: `index.html`, `support/`, `privacy/`, `terms/` |
 | `greenlit/` | Redirects from the app's old name to `yourmenu/`; builds already installed link here |
-| `lucky/` | The lucky meadow game (Endless and Daily) |
-| `404.html` | Not-found page, which doubles as a clover hunt |
-| `style.css` | Every style, light and dark, tokens at the top |
-| `site.js` | Optional behaviour: clover, demo, theme switch, legal-page index, small touches |
-| `lucky.js` | The game. Only `/lucky/` loads it |
+| `404.html` | Not-found page |
+| `style.css` | Every style, tokens at the top. The site is dark only |
+| `site.js` | Optional behaviour: clover, ladybug, demo, legal-page index, small touches |
+| `field.js` | The clover field behind every page (hand-written WebGL2). `<body data-field>` places the big clover: `home`, `left`, `right` or `away` |
 | `scripts/` | `stamp.sh` and `check.py` (below) |
 
 ## Ground rules
@@ -30,12 +28,13 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
   Content-Security-Policy that makes the browser enforce this.
 - **Works without JavaScript.** `site.js` only adds the playful layer. The clover's leaf picker and
   the YourMenu demo's default state are plain HTML and CSS.
-- **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off.
+- **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off, and the
+  clover field becomes one still picture.
 - **The privacy and terms text is legal copy.** Change layout freely; change wording on purpose.
 
 ## Before you commit
 
-    sh scripts/stamp.sh     # after editing style.css, site.js or lucky.js
+    sh scripts/stamp.sh     # after editing style.css, site.js or field.js
     python3 scripts/check.py
 
 `stamp.sh` puts a content hash on the CSS and JS links (`/style.css?v=…`). GitHub Pages caches each
@@ -48,13 +47,8 @@ Content-Security-Policy (the check prints the new value).
 
 ## What the site keeps in your browser
 
-Only on your own device, never sent anywhere:
-
-| Key | Holds |
-| --- | --- |
-| `fl-theme` | Auto / Light / Dark choice |
-| `fl-lucky`, `fl-daily` | Game best round, fastest find, and the daily result and streak |
-| `fl-lucky-sr` | The game's screen reader mode |
+One thing, only for the length of a visit and never sent anywhere: `fl-field` in `sessionStorage` says where
+the wind and camera were, so the next page carries on from there.
 
 ## Small secrets
 

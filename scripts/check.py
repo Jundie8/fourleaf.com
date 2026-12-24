@@ -7,7 +7,7 @@ Run it before opening a PR; CI runs it too. It looks for:
   - broken markup (unbalanced tags, duplicate ids, aria references to nothing)
   - dead internal links and anchors, images without alt text
   - the basics every page needs (title, description, canonical, one h1, ordered headings)
-  - stale asset hashes (you edited style.css/site.js/lucky.js but didn't run scripts/stamp.sh)
+  - stale asset hashes (you edited style.css/site.js/field.js but didn't run scripts/stamp.sh)
   - a Content-Security-Policy whose inline-script hash no longer matches the inline script
   - pages missing from sitemap.xml
 """
@@ -83,7 +83,8 @@ def short_hash(name):
         return hashlib.sha256(f.read()).hexdigest()[:8]
 
 
-asset_hash = {'/style.css': short_hash('style.css'), '/site.js': short_hash('site.js'), '/lucky.js': short_hash('lucky.js')}
+asset_hash = {'/style.css': short_hash('style.css'), '/site.js': short_hash('site.js'),
+              '/field.js': short_hash('field.js')}
 all_pages = sorted(pages())
 
 for path in all_pages:

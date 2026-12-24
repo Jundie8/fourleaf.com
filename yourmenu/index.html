@@ -2,18 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ScJ475b7nRqsaSrlvFCMs+FEwNyDBvjljBXLCiuwjsU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>YourMenu — Dietary Menu Scanner</title>
 <meta name="description" content="Photograph a restaurant menu and YourMenu sorts every dish against your diets, allergies and dislikes. Your diet profile never reaches our servers.">
-<meta name="theme-color" content="#fff8ec" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1814" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1a1814">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://tryfourleaf.com/yourmenu/">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Four Leaf">
+<meta property="og:site_name" content="Four Leaf Labs">
 <meta property="og:title" content="YourMenu — Dietary Menu Scanner">
 <meta property="og:description" content="Photograph a restaurant menu and YourMenu sorts every dish against your diets, allergies and dislikes. Your diet profile never reaches our servers.">
 <meta property="og:url" content="https://tryfourleaf.com/yourmenu/">
@@ -22,14 +21,15 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="YourMenu, a dietary menu scanner. Photograph a menu, see what to order, ask about or skip.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css?v=b43e36c9">
-<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('fl-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
-<script src="/site.js?v=6333da18" defer></script>
+<link rel="stylesheet" href="/style.css?v=d8c22b44">
+<script>document.documentElement.classList.add('js')</script>
+<script src="/site.js?v=e5b7e590" defer></script>
+<script src="/field.js?v=19234bc6" defer blocking="render"></script>
 </head>
-<body>
+<body data-field="left">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="wrap">
-  <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Four Leaf</a>
+  <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Four Leaf Labs</a>
   <nav aria-label="Main"><a href="/yourmenu/" aria-current="page">YourMenu</a><a href="/yourmenu/support/">Support</a></nav>
 </div></header>
 
@@ -72,49 +72,49 @@
       <li data-i="0" data-state="ask">
         <span class="lf" aria-hidden="true"></span>
         <div><b>Caesar salad</b><span class="ings"><span data-t="">romaine</span>, <span class="hit" data-t="gluten" data-hold>croutons</span>, <span data-t="dairy" data-hold>parmesan</span>, <span class="inf" data-t="fish" data-hold>anchovy</span></span></div>
-        <span class="tag">Ask first</span>
+        <span class="tag">With a tweak</span>
       </li>
-      <li data-i="1" data-state="ask">
+      <li data-i="1" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
         <div><b>Pad thai</b><span class="ings"><span data-t="">rice noodles</span>, <span data-t="">tofu</span>, <span class="hit" data-t="nuts" data-hold>peanuts</span>, <span data-t="egg" data-hold>egg</span>, <span class="inf" data-t="fish" data-hold>fish sauce</span></span></div>
-        <span class="tag">Ask first</span>
+        <span class="tag">Not for you</span>
       </li>
       <li data-i="3" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
         <div><b>Margherita pizza</b><span class="ings"><span class="hit" data-t="gluten">dough</span>, <span data-t="dairy">mozzarella</span>, <span data-t="">tomato</span>, <span data-t="" data-hold>basil</span></span></div>
-        <span class="tag">Skip</span>
+        <span class="tag">Not for you</span>
       </li>
       <li data-i="4" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
         <div><b>Chicken satay</b><span class="ings"><span data-t="meat">chicken</span>, <span class="hit" data-t="nuts">peanut sauce</span>, <span data-t="" data-hold>cucumber</span></span></div>
-        <span class="tag">Skip</span>
+        <span class="tag">Not for you</span>
       </li>
     </ul>
     <ul class="legend" aria-label="What the labels mean">
       <li><i class="d go" aria-hidden="true"></i><b>For you</b> nothing conflicts</li>
-      <li><i class="d ask" aria-hidden="true"></i><b>Ask first</b> kitchen can hold it</li>
-      <li><i class="d stop" aria-hidden="true"></i><b>Skip</b> built around it</li>
+      <li><i class="d ask" aria-hidden="true"></i><b>With a tweak</b> kitchen can hold it</li>
+      <li><i class="d stop" aria-hidden="true"></i><b>Not for you</b> an allergy, or built around it</li>
     </ul>
-    <p class="demo-note">Underlined: flagged by your profile. Italic: not printed on the menu, so YourMenu infers it.</p>
+    <p class="demo-note">Crossed out: flagged by your profile. Italic: not printed on the menu, so YourMenu infers it.</p>
     <p class="demo-status sr-only" role="status"></p>
   </section>
 
   <ol class="steps">
-    <li>
+    <li class="panel">
       <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V6a2 2 0 0 1 2-2h4M18 4h4a2 2 0 0 1 2 2v4M24 18v4a2 2 0 0 1-2 2h-4M10 24H6a2 2 0 0 1-2-2v-4"/><circle cx="14" cy="14" r="3.6"/></svg>
       <b>Snap</b><span>Photograph each page, or share menu photos and PDFs in from any app.</span>
     </li>
-    <li>
+    <li class="panel">
       <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="16" height="20" rx="3"/><path d="M10.5 10h7M10.5 14h7M10.5 18h4"/></svg>
       <b>Read</b><span>AI turns the menu into dishes and ingredients, even the unprinted ones.</span>
     </li>
-    <li>
+    <li class="panel">
       <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="8" r="2.2" fill="var(--go)" stroke="none"/><path d="M13 8h9"/><circle cx="7.5" cy="14" r="2.2" fill="var(--ask)" stroke="none"/><path d="M13 14h9"/><circle cx="7.5" cy="20" r="2.2" fill="var(--stop)" stroke="none"/><path d="M13 20h6"/></svg>
       <b>Sort</b><span>Your diets apply on your phone. Change them and every saved menu re-sorts, no rescan.</span>
     </li>
   </ol>
 
-  <section class="promise" aria-labelledby="promise-h">
+  <section class="promise panel" aria-labelledby="promise-h">
     <h2 id="promise-h">Your profile stays yours.</h2>
     <div class="where">
       <div class="where-col">
@@ -138,14 +138,13 @@
     <p class="muted">No account, no ad tracking. <a href="/yourmenu/privacy/">Privacy policy</a></p>
   </section>
 
-  <div class="callout">
+  <div class="callout panel">
     <p><strong>A guide, not a guarantee.</strong> YourMenu uses AI to read menus, so it can misread a dish or miss an ingredient, and it can’t see cross-contamination in a kitchen. With an allergy, always confirm with the restaurant before you order.</p>
   </div>
 </main>
 
 <footer class="site-footer"><div class="wrap">
-  <nav aria-label="Footer"><a href="/yourmenu/">YourMenu</a><a href="/yourmenu/support/">Support</a><a href="/yourmenu/privacy/">Privacy</a><a href="/yourmenu/terms/">Terms</a><a href="/lucky/">Play</a></nav>
-  <div class="theme" data-theme-slot></div>
+  <nav aria-label="Footer"><a href="/yourmenu/">YourMenu</a><a href="/yourmenu/support/">Support</a><a href="/yourmenu/privacy/">Privacy</a><a href="/yourmenu/terms/">Terms</a></nav>
   <p>© 2026 Four Leaf Labs LLC</p>
 </div></footer>
 </body>
