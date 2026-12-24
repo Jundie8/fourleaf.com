@@ -78,7 +78,7 @@ void main() {
     vN = cam; vStem = 1.;
   } else {
     vec3 T = vec3(dir.x * sin(th), cos(th), dir.y * sin(th));
-    vec3 N = normalize(T * .5 + cam * .85 + (iB.xyz - .5) * .85);
+    vec3 N = normalize(T * .5 + cam * .85 + (iB.xyz - .5) * .65);
     vec3 U = normalize(cross(vec3(.05, 1., 0.), N)), V = cross(N, U);
     float a = aV.z * 1.5708 + (iB.z - .5) * 1.3 + shake * .06 * m;
     vec3 A = cos(a) * V + sin(a) * U, S = cos(a) * U - sin(a) * V;
@@ -90,6 +90,10 @@ void main() {
   vAo = clamp((p.y - g) / 1.45, 0., 1.);
   vGust = clamp(w3.z, 0., 1.4); vRand = iA.w; vDist = d;
   gl_Position = project(p);
+  // Each clover is its own layer, ordered by where it is rooted: leaves pass in front of or behind
+  // one another in the wind but never slice through.
+  float layer = d - (aV.z < 0. ? 0. : .0002 + .0002 * aV.z);
+  gl_Position.z = ((F0 + N0) / (F0 - N0) - 2. * F0 * N0 / (F0 - N0) / layer) * gl_Position.w;
 }`;
   const FIELD_F = COMMON + `
 in vec2 vL; in vec3 vN; in float vGust, vRand, vAo, vDist, vStem, vEdge;
@@ -103,7 +107,8 @@ void main() {
     c = mix(c, pale, .22 * smoothstep(.11, .0, abs(band)));
     c = mix(c, pale, .3 * smoothstep(.035, .0, ax) * smoothstep(1., .2, vL.y));
     c = mix(c, pale, .16 * vEdge * vEdge * vEdge);
-    c = mix(c, pale, clamp(vGust * .72, 0., .82) * (.35 + .65 * vAo)); // wind turns up the silver side
+    c = mix(c, pale, clamp(vGust * .72, 0., .82) * (.35 + .65 * vAo) * (.68 + .32 * fract(vRand * 7.3))); // wind turns up the silver side
+    c *= mix(.6, 1.06, smoothstep(.0, .75, vL.y)) * (1. - .16 * smoothstep(.86, 1., vEdge)); // darker heart and rim, so each layer reads
   } else c = mix(deep, mid, .5 * vL.y);
   float light = .62 + .5 * max(dot(n, sun), 0.) + .22 * pow(max(-n.z, 0.), 2.);
   c *= light * mix(.16, 1.04, vAo * vAo * (3. - 2. * vAo));
@@ -477,8 +482,20 @@ void main() {
     const sow = (n, from, to, bias) => {
       const rows = Array.from({ length: n }, () => from + (to - from) * rand() ** bias).sort((a, b) => a - b); // nearest first
       const v = new Float32Array(n * 8);
+      const placed = [];
+      const spot = d => { // up close, take the roomiest of a few random spots so big clovers don't pile up
+        let best = 0, room = -1;
+        for (let k = d < 6 ? 7 : 1; k > 0; k--) {
+          const u = (rand() * 2 - 1) * SPREAD, x = (u * d * asp) / FOCAL;
+          let gap = 9;
+          for (let j = Math.max(0, placed.length - 90); j < placed.length; j++) gap = Math.min(gap, Math.hypot(x - placed[j][0], d - placed[j][1]));
+          if (gap > room) { room = gap; best = u; }
+        }
+        placed.push([(best * d * asp) / FOCAL, d]);
+        return best;
+      };
       rows.forEach((d, i) => v.set([
-        (rand() * 2 - 1) * SPREAD, d, 0.98 + rand() * 0.62 + (rand() < 0.06 ? 0.25 : 0), rand(),
+        spot(d), d, 0.98 + rand() * 0.62 + (rand() < 0.06 ? 0.25 : 0), rand(),
         rand(), rand(), rand(), (0.15 + rand() * 0.1) * (1 + d / 34),
       ], i * 8));
       return v;

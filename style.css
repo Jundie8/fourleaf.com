@@ -185,7 +185,9 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 .scene { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; pointer-events: none; animation: arrive .5s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 .home { overflow-x: clip; min-height: 100vh; min-height: 100svh; }
-.home > main { display: flex; flex-direction: column; padding-top: 0; }
+/* nothing below the field: the turning clover can't stretch the page, and scrolling doesn't bounce past the end */
+html:has(> .home), .home { overscroll-behavior-y: none; }
+.home > main { overflow-y: clip; display: flex; flex-direction: column; padding-top: 0; }
 .stage { display: flex; flex-direction: column; align-items: center; flex: 1; padding: clamp(.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 5vh, 3rem); }
 .stage .clover { flex: 1; align-content: space-between; width: 100%; overflow-x: visible; }
 @media (min-width: 56rem) {
@@ -195,7 +197,7 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
   .stage .lede { grid-area: lede; margin-inline: 0; }
   .stage .clover { display: contents; }
   .stage .clover .defs { position: absolute; }
-  .stage .clover-box { grid-area: clover; justify-self: center; width: clamp(280px, 27vw, 380px); }
+  .stage .clover-box { grid-area: clover; justify-self: center; width: clamp(200px, min(27vw, 46vh), 380px); }
   .stage .slot { grid-area: slot; align-self: start; margin-top: 2rem; }
 }
 /* nothing pops in: the flat clover waits to see whether the drawn one starts (two seconds at most) */
