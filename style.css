@@ -226,7 +226,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 @media (min-width: 56rem) {
   .home .wrap, .site-header .wrap { max-width: 72rem; } /* the header keeps its place from page to page */
   .stage { display: grid; grid-template: "title clover" auto "lede clover" auto "slot clover" 1fr / minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 3rem; justify-items: start; text-align: left; padding-top: clamp(1.5rem, 9vh, 6rem); }
-  .stage h1 { grid-area: title; }
+  .stage h1 { grid-area: title; width: calc(100% + 5rem); } /* always two lines: it may use the empty gap beside its column */
   .stage .lede { grid-area: lede; margin-inline: 0; }
   .stage .clover { display: contents; }
   .stage .clover .defs { position: absolute; }
