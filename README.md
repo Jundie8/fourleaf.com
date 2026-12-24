@@ -1,7 +1,7 @@
 # tryfourleaf.com
 
 The Four Leaf site: a home page, the YourMenu app pages (about, support, privacy, terms) and a small
-game. Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
+game. Plain HTML, one stylesheet and three optional scripts. No framework, no build step, no
 third-party requests. Merging to `main` deploys it (GitHub Pages, `CNAME` = tryfourleaf.com).
 
 ## Look at it
@@ -22,6 +22,7 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 | `style.css` | Every style, light and dark, tokens at the top |
 | `site.js` | Optional behaviour: clover, demo, theme switch, legal-page index, small touches |
 | `lucky.js` | The game. Only `/lucky/` loads it |
+| `field.js` | The clover field behind the home page (hand-written WebGL2). Only `/` loads it |
 | `scripts/` | `stamp.sh` and `check.py` (below) |
 
 ## Ground rules
@@ -30,12 +31,13 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
   Content-Security-Policy that makes the browser enforce this.
 - **Works without JavaScript.** `site.js` only adds the playful layer. The clover's leaf picker and
   the YourMenu demo's default state are plain HTML and CSS.
-- **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off.
+- **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off, and the
+  clover field becomes one still picture.
 - **The privacy and terms text is legal copy.** Change layout freely; change wording on purpose.
 
 ## Before you commit
 
-    sh scripts/stamp.sh     # after editing style.css, site.js or lucky.js
+    sh scripts/stamp.sh     # after editing style.css, site.js, lucky.js or field.js
     python3 scripts/check.py
 
 `stamp.sh` puts a content hash on the CSS and JS links (`/style.css?v=…`). GitHub Pages caches each

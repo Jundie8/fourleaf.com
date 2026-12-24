@@ -1,0 +1,683 @@
+/* Four Leaf: the clover field behind the home page. Only / loads it.
+   Hand-written WebGL2, no libraries, no downloads: every clover is a small 3D plant whose stem bends
+   with the wind. The pointer pushes the field around, and a click or tap sends out a gust.
+   The big clover is drawn here too, but the page's own radio buttons still pick its leaves.
+   If anything is missing (WebGL2, a real GPU) the page keeps its flat clover and plain background.
+   With reduced motion the field is one still picture. */
+(() => {
+  'use strict';
+
+  const stage = document.querySelector('.stage');
+  const box = document.querySelector('.stage .clover-box');
+  if (!stage || !box) return;
+  const root = document.documentElement;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'scene';
+  canvas.setAttribute('aria-hidden', 'true');
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true });
+  if (!gl) return;
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const NEAR = 2.1, FAR = 46, FOCAL = 2.2, CAM = 2.05, HERO = 7.2, SPREAD = 1.15;
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* ---- colours: day and night, blended when the theme changes ------------- */
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const NIGHT = {
+    bg: '#1a1814', top: '#0e1516', low: '#5d7a72', cloud: '#0b1112', lit: '#93aea4',
+    deep: '#053527', mid: '#0f8f66', pale: '#d5eedd', fog: '#4b665f', ground: '#04150f', live: '#12c98d', bud: '#1d4a3c', rim: '#a9f0d2',
+  };
+  const DAY = {
+    bg: '#fff8ec', top: '#fff8ec', low: '#ffe9bd', cloud: '#dfe9d8', lit: '#fffdf6',
+    deep: '#0a6b48', mid: '#2bb47f', pale: '#f3fbd9', fog: '#dcebc4', ground: '#0b4f37', live: '#06a371', bud: '#a9cfae', rim: '#ffffff',
+  };
+  const KEYS = Object.keys(NIGHT);
+  for (const set of [NIGHT, DAY]) for (const k of KEYS) set[k] = rgb(set[k]);
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkQuery.matches);
+  let night = isDark() ? 1 : 0;
+
+  /* ---- shaders ------------------------------------------------------------ */
+  const COMMON = `#version 300 es
+precision highp float;
+uniform float uAsp, uShift, uT, uNight;
+uniform vec3 bg, top, low, cloud, lit, deep, mid, pale, fog, ground, live, bud, rim;
+uniform sampler2D uNoise, uPush;
+const float F = ${FOCAL.toFixed(3)}, CAM = ${CAM.toFixed(3)}, N0 = ${NEAR.toFixed(3)}, F0 = ${FAR.toFixed(3)};
+float halfW(float d) { return d * uAsp / F; }
+vec4 project(vec3 p) {
+  return vec4(F / uAsp * p.x, F * (p.y - CAM) + uShift * p.z, (F0 + N0) / (F0 - N0) * p.z - 2. * F0 * N0 / (F0 - N0), p.z);
+}
+float terrain(float u, float x, float d) { // keep in step with terrain() below
+  float r = max(u - .12, 0.), l = max(-u - .3, 0.);
+  return smoothstep(3., 16., d) * d * (r * r * .11 + l * l * .1) + .1 * sin(x * .8 + d * .45) + .07 * sin(d * 1.1 - x * .5);
+}
+`;
+  const WIND = `
+vec3 windAt(vec2 p, float u, float d) { // xy: push, z: how hard the gust is
+  float a = textureLod(uNoise, vec2(p.x * .018 - uT * .032, p.y * .03 + uT * .006), 0.).r;
+  float b = textureLod(uNoise, vec2(p.x * .07 - uT * .11, p.y * .09 + uT * .02), 0.).g;
+  float g = smoothstep(.42, .7, a) * (.55 + .9 * b);
+  vec2 w = vec2(1., -.22) * (.28 + 1.25 * g + .35 * (b - .5));
+  float v = (1. / d - 1. / F0) / (1. / N0 - 1. / F0);
+  vec2 push = textureLod(uPush, vec2(u / ${SPREAD.toFixed(2)} * .5 + .5, v), 0.).xy;
+  return vec3(w + push, g + .5 * length(push));
+}
+`;
+  const FIELD_V = COMMON + WIND + `
+layout(location=0) in vec4 aV; // leaf: across, along, which leaf, edge.  stem: side, height, -1, 0
+layout(location=1) in vec4 iA; // across the view, depth, height, random
+layout(location=2) in vec4 iB; // three randoms, leaf size
+out vec2 vL; out vec3 vN; out float vGust, vRand, vAo, vDist, vStem, vEdge;
+void main() {
+  float d = iA.y, x = iA.x * halfW(d), g = terrain(iA.x, x, d);
+  vec3 w3 = windAt(vec2(x, d), iA.x, d);
+  float shake = sin(uT * (5. + 4. * iB.x) + iA.w * 40.);
+  vec2 w = w3.xy + (iB.xy - .5) * .5 + vec2(1., .4) * shake * .07 * (.4 + w3.z);
+  float m = max(length(w), .001), th = 1.75 * (1. - exp(-m * .75)) + .001;
+  vec2 dir = w / m;
+  float s = aV.z < 0. ? aV.y : 1.;
+  vec3 at = vec3(x, g, d) + iA.z * vec3(dir.x * (1. - cos(th * s)), sin(th * s), dir.y * (1. - cos(th * s))) / th;
+  vec3 p; vStem = 0.; vL = aV.xy; vEdge = aV.w;
+  vec3 cam = normalize(vec3(0., CAM, 0.) - at);
+  if (aV.z < 0.) {
+    p = at + vec3(aV.x * (.011 + d * .0006), 0., 0.);
+    vN = cam; vStem = 1.;
+  } else {
+    vec3 T = vec3(dir.x * sin(th), cos(th), dir.y * sin(th));
+    vec3 N = normalize(T * .5 + cam * .85 + (iB.xyz - .5) * .85);
+    vec3 U = normalize(cross(vec3(.05, 1., 0.), N)), V = cross(N, U);
+    float a = aV.z * 1.5708 + (iB.z - .5) * 1.3 + shake * .06 * m;
+    vec3 A = cos(a) * V + sin(a) * U, S = cos(a) * U - sin(a) * V;
+    float l = aV.y, R = iB.w;
+    float lift = .3 * l * l - .1 + .42 * abs(aV.x) + sin(uT * 11. + iA.w * 60. + aV.z * 1.7) * .13 * l * min(m, 1.6);
+    p = at + R * (A * l + S * aV.x + N * lift + vec3(dir.x, 0., dir.y) * l * l * .22 * m);
+    vN = normalize(N - A * .55 * l - S * sign(aV.x) * .4);
+  }
+  vAo = clamp((p.y - g) / 1.45, 0., 1.);
+  vGust = clamp(w3.z, 0., 1.4); vRand = iA.w; vDist = d;
+  gl_Position = project(p);
+}`;
+  const FIELD_F = COMMON + `
+in vec2 vL; in vec3 vN; in float vGust, vRand, vAo, vDist, vStem, vEdge;
+uniform vec2 uRes; uniform float uFade;
+out vec4 o;
+void main() {
+  vec3 sun = normalize(vec3(.55, .75, .25)), n = normalize(vN);
+  vec3 c = mix(deep, mid, .25 + .75 * vRand);
+  float ax = abs(vL.x);
+  if (vStem < .5) {
+    float band = vL.y - .62 + ax * .55; // the pale chevron real clover leaves carry
+    c = mix(c, pale, .22 * smoothstep(.11, .0, abs(band)));
+    c = mix(c, pale, .3 * smoothstep(.035, .0, ax) * smoothstep(1., .2, vL.y));
+    c = mix(c, pale, .16 * vEdge * vEdge * vEdge);
+    c = mix(c, pale, clamp(vGust * .72, 0., .82) * (.35 + .65 * vAo)); // wind turns up the silver side
+  } else c = mix(deep, mid, .5 * vL.y);
+  float light = .62 + .5 * max(dot(n, sun), 0.) + .22 * pow(max(-n.z, 0.), 2.);
+  c *= light * mix(.16, 1.04, vAo * vAo * (3. - 2. * vAo));
+  c = mix(c, fog, 1. - exp(-max(vDist - 5., 0.) * mix(.03, .036, uNight)));
+  float y = gl_FragCoord.y / uRes.y;
+  c = mix(bg, c, smoothstep(0., uFade, y));
+  o = vec4(c, 1.);
+}`;
+  const GROUND_V = COMMON + `
+layout(location=0) in vec2 aV; out float vDist;
+void main() {
+  float d = N0 * pow(F0 / N0, aV.y), x = aV.x * 1.2 * halfW(d);
+  vDist = d; gl_Position = project(vec3(x, terrain(aV.x * 1.2, x, d) + .02 * d, d));
+}`;
+  const GROUND_F = COMMON + `
+in float vDist; uniform vec2 uRes; uniform float uFade; out vec4 o;
+void main() {
+  vec3 c = mix(ground, mix(deep, fog, .6), 1. - exp(-max(vDist - 4., 0.) * .06));
+  o = vec4(mix(bg, c, smoothstep(0., uFade, gl_FragCoord.y / uRes.y)), 1.);
+}`;
+  const SKY_V = `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.), 1., 1.); }`;
+  const SKY_F = COMMON + `
+uniform vec2 uRes; uniform vec3 uGlow; uniform float uWide; out vec4 o;
+float fb(vec2 p) { return texture(uNoise, p).r * .65 + texture(uNoise, p * 2.7 + .37).r * .35; }
+void main() {
+  vec2 q = gl_FragCoord.xy / uRes * 2. - 1.;
+  float h = max(q.y - uShift, 0.);
+  vec2 p = vec2(q.x * uAsp, 1.6) / (h * .8 + .42) * vec2(.062, .1) + vec2(-uT * .0032, uT * .0008);
+  float warp = texture(uNoise, p * .8 + uT * .0011).g;
+  float n = fb(p + warp * .07), n2 = fb(p + warp * .07 + vec2(-.012, .02));
+  float dens = smoothstep(.4, .6, n), edge = clamp((n - n2) * 6. + .22, 0., 1.);
+  vec3 c = mix(low, top, smoothstep(0., 1.05, h));
+  c = mix(c, cloud, dens * mix(.75, .82, uNight));
+  c = mix(c, lit, edge * mix(.85, .72, uNight) * (1. - .6 * smoothstep(.3, 1.2, h)));
+  // quieter behind the words
+  float quiet = mix(smoothstep(.15, .75, h), smoothstep(.25, -.55, q.x), uWide);
+  c = mix(c, mix(bg, top, .6), quiet * mix(.62, .74, uNight));
+  float r = length((q - uGlow.xy) * vec2(uAsp, 1.)) / uGlow.z;
+  c += mix(vec3(.1, .08, .0), vec3(.07, .24, .17), uNight) * exp(-r * r * 1.1) * mix(.5, 1., uNight);
+  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 160.;
+  o = vec4(c, 1.);
+}`;
+  // things on the wind: loose leaves (mesh) and specks (points)
+  const FLY_V = COMMON + `
+layout(location=0) in vec4 aV; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB;
+uniform float uPoint, uPx; out vec2 vL; out float vA, vLight;
+void main() {
+  float d = mix(2.6, 15., iA.y * iA.y), run = uT * (.05 + .07 * iA.z) * 7. / (d + 3.) + iA.x;
+  float u = fract(run) * 2.6 - 1.3, lap = floor(run);
+  float y0 = fract(iA.w + lap * .618);
+  vec3 c = vec3(u * halfW(d), .8 + y0 * d * .42 + .18 * sin(uT * 1.3 + iB.x * 40.) + .3 * sin(u * 3. + iB.y * 9.), d);
+  vL = aV.xy; vA = smoothstep(1.3, 1.05, abs(u));
+  float a = uT * (1.2 + 2.5 * iB.x) + iB.y * 40., b = uT * (.9 + 2. * iB.z) + iB.x * 30.;
+  vec3 X = vec3(cos(a), sin(a) * cos(b), sin(a) * sin(b)), Y = vec3(-sin(a), cos(a) * cos(b), cos(a) * sin(b));
+  vLight = .7 + .3 * abs(cos(a) * cos(b));
+  vec3 p = uPoint > .5 ? c : c + (X * aV.x + Y * (aV.y - .5)) * iB.w;
+  gl_Position = project(p);
+  gl_PointSize = uPx * (.5 + iB.w) / d;
+}`;
+  const FLY_F = COMMON + `
+in vec2 vL; in float vA, vLight; uniform float uPoint; out vec4 o;
+void main() {
+  if (uPoint > .5) {
+    float r = length(gl_PointCoord - .5) * 2.;
+    o = vec4(mix(mid, pale, uNight), vA * (1. - smoothstep(.1, 1., r)) * mix(.4, .6, uNight));
+  } else o = vec4(mix(mix(live, pale, .35 * uNight), pale, .4 * smoothstep(.05, .0, abs(vL.x))) * vLight, vA * .95);
+}`;
+  const HERO_V = COMMON + `
+layout(location=0) in vec4 aV;
+uniform vec3 uHead, uBase, uBend; uniform vec2 uTilt; uniform float uR, uSpin; uniform vec4 uGrow, uSel;
+out vec4 vL; out vec3 vN, vA, vS; flat out int vK;
+void main() {
+  vL = aV; vec3 p; vK = int(aV.z);
+  if (aV.z < 0.) {
+    float s = aV.y, i = 1. - s;
+    p = i * i * uBase + 2. * i * s * uBend + s * s * uHead;
+    vec3 t = normalize(2. * i * (uBend - uBase) + 2. * s * (uHead - uBend));
+    p += vec3(t.y, -t.x, 0.) * aV.x * uR * mix(.062, .04, s) + vec3(0., 0., .5 * uR * smoothstep(.2, .9, s)); // tucked behind the leaves
+    vN = vec3(0., 0., -1.); vA = t; vS = vec3(t.y, -t.x, 0.);
+  } else {
+    float a = aV.z * 1.5707963 + uSpin, l = aV.y, x = aV.x, g = uGrow[vK];
+    vec3 N = normalize(vec3(uTilt, -1.)), U = normalize(vec3(1., 0., uTilt.x)), V = normalize(vec3(0., 1., uTilt.y));
+    vec3 A = cos(a) * V + sin(a) * U, S = cos(a) * U - sin(a) * V;
+    float flut = sin(uT * 2.3 + aV.z * 1.9) * .045 + sin(uT * 7.1 + aV.z * 3.) * .012;
+    float lift = .34 * sqrt(x * x + .002) - .3 * x * x + (.16 + flut) * l - .26 * l * l + aV.z * .004;
+    p = uHead + uR * g * (A * (l + .045) + S * x + N * lift);
+    vN = N; vA = A; vS = S;
+  }
+  gl_Position = project(p);
+}`;
+  const HERO_F = COMMON + `
+in vec4 vL; in vec3 vN, vA, vS; flat in int vK;
+uniform vec4 uGrow, uSel; out vec4 o;
+void main() {
+  vec3 sun = normalize(vec3(.6, .75, -.55)), eye = vec3(0., 0., -1.), c, n;
+  if (vL.z < 0.) {
+    n = normalize(vN * sqrt(max(1. - vL.x * vL.x, 0.)) + vS * vL.x);
+    c = mix(mix(deep, live, .35), live, vL.y) * (.42 + .75 * max(dot(n, sun), 0.));
+    c += .25 * rim * pow(1. - max(dot(n, eye), 0.), 3.);
+    o = vec4(c, 1.); return;
+  }
+  float x = vL.x, l = vL.y, ax = abs(x), on = uSel[vK];
+  float ribs = sin((l - ax * .75) * 62.); // side veins sweep up from the midrib
+  float dx = sign(x) * (.34 * ax / sqrt(x * x + .002) - .6 * ax) + sign(x) * ribs * .05 * smoothstep(.02, .1, ax);
+  float dl = .16 - .52 * l + ribs * .06;
+  n = normalize(vN - vS * dx - vA * dl);
+  float diff = max(dot(n, sun), 0.), riml = vL.w * vL.w;
+  float spec = pow(max(dot(reflect(-sun, n), eye), 0.), 26.);
+  float chev = smoothstep(.1, .0, abs(l - .66 + ax * .6)) * smoothstep(1., .55, vL.w);
+  vec3 a = mix(live * .8, live * 1.12, l); a = mix(a, pale, .2 * chev);
+  vec3 b = mix(bud, live, .12 * l); b = mix(b, pale, .1 * chev);
+  c = mix(b, a, on);
+  c *= .5 + .72 * diff + .16 * l;
+  float vein = smoothstep(.017, .004, ax) * smoothstep(.92, .5, l) + .16 * smoothstep(.75, 1., ribs) * smoothstep(1., .6, vL.w);
+  c = mix(c, pale, vein * mix(.35, .6, on));
+  c += rim * (spec * mix(.12, .4, on) + smoothstep(.9, 1., vL.w) * mix(.22, .3, on) * uNight);
+  c *= mix(.55, 1., smoothstep(.0, .3, l));
+  o = vec4(c, 1.);
+}`;
+
+  /* ---- plumbing ------------------------------------------------------------ */
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    const shaders = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p) + shaders.map(s => gl.getShaderInfoLog(s)).join('\n'));
+    }
+    const at = {};
+    return { p, u: name => (name in at ? at[name] : (at[name] = gl.getUniformLocation(p, name))) };
+  }
+  const buffer = data => {
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return b;
+  };
+  function attr(loc, buf, size, stride, offset, divisor) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+    gl.vertexAttribDivisor(loc, divisor);
+  }
+
+  // The brand's heart-shaped leaf (the same path as the logo), as points up its right-hand edge.
+  const CURVES = [[0, 0, 2, 4, 14, 12, 14, 22], [14, 22, 14, 29, 9, 33, 5, 33], [5, 33, 2, 33, 0, 31, 0, 28]];
+  const outline = steps => {
+    const pts = [[0, 0]];
+    CURVES.forEach((c, k) => {
+      for (let i = 1; i <= steps[k]; i++) {
+        const t = i / steps[k], q = 1 - t;
+        const f = o => (q * q * q * c[o] + 3 * q * q * t * c[2 + o] + 3 * q * t * t * c[4 + o] + t * t * t * c[6 + o]) / 33;
+        pts.push([f(0), f(1)]);
+      }
+    });
+    return pts;
+  };
+  // each half: strips from the midrib out to the edge
+  function leaf(out, k, steps, cols) {
+    const pts = outline(steps), top = 28 / 33;
+    const mix = (p, c) => { const my = Math.min(p[1], top); return [p[0] * c, my + (p[1] - my) * c, k, c]; };
+    for (const side of [1, -1]) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        for (let j = 0; j < cols; j++) {
+          const a = mix(pts[i], j / cols), b = mix(pts[i], (j + 1) / cols), c = mix(pts[i + 1], (j + 1) / cols), d = mix(pts[i + 1], j / cols);
+          for (const v of [a, b, c, a, c, d]) out.push(v[0] * side, v[1], v[2], v[3]);
+        }
+      }
+    }
+  }
+  function stem(out, n) {
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n;
+      for (const [x, s] of [[-1, a], [1, a], [1, b], [-1, a], [1, b], [-1, b]]) out.push(x, s, -1, 0);
+    }
+  }
+  const mesh = (steps, cols, stems) => {
+    const v = [];
+    if (stems) stem(v, stems);
+    for (let k = 0; k < 4; k++) leaf(v, k, steps, cols);
+    return { buf: buffer(new Float32Array(v)), n: v.length / 4 };
+  };
+
+  // one small tiling noise picture feeds the wind and the clouds
+  const S = 256, data = new Uint8Array(S * S * 4);
+  function noiseTexture() {
+    const layer = period => {
+      const g = Float32Array.from({ length: period * period }, Math.random);
+      return (x, y) => {
+        const fx = (x / S) * period, fy = (y / S) * period, x0 = Math.floor(fx), y0 = Math.floor(fy);
+        const tx = smooth(0, 1, fx - x0), ty = smooth(0, 1, fy - y0), x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
+        const a = g[y0 * period + x0], b = g[y0 * period + x1], c = g[y1 * period + x0], d = g[y1 * period + x1];
+        return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+      };
+    };
+    const big = [5, 10, 20, 40, 80].map(layer), small = [8, 17].map(layer);
+    for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) {
+      let v = 0, w = 0.5;
+      for (const f of big) { v += f(x, y) * w; w /= 2; }
+      data[i] = clamp(v / 0.97, 0, 1) * 255;
+      data[i + 1] = (small[0](x, y) * 0.7 + small[1](x, y) * 0.3) * 255;
+      data[i + 3] = 255;
+    }
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return t;
+  }
+
+  function noiseAt(u, v, ch) { // the same smooth, repeating lookup the graphics card does
+    const x = u * S - 0.5, y = v * S - 0.5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const at = (i, j) => data[((j & (S - 1)) * S + (i & (S - 1))) * 4 + ch] / 255;
+    return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+  }
+  function gustAt(x, d) { // keep in step with windAt() above
+    const a = noiseAt(x * 0.018 - time * 0.032, d * 0.03 + time * 0.006, 0), b = noiseAt(x * 0.07 - time * 0.11, d * 0.09 + time * 0.02, 1);
+    return smooth(0.42, 0.7, a) * (0.55 + 0.9 * b);
+  }
+
+  /* ---- the push map: a springy sheet over the field that pointers dent ------ */
+  const GW = 80, GH = 40, pos = new Float32Array(GW * GH * 2), vel = new Float32Array(GW * GH * 2);
+  const rings = [];
+  const pointer = { x: 0, y: 0, vx: 0, vy: 0, on: false };
+  let pushTex, asp = 1, shift = 0, W = 1, H = 1;
+
+  // field cell -> where it sits on screen (-1..1), allowing for the hills
+  const cellY = new Float32Array(GW * GH), cellX = new Float32Array(GW);
+  function terrain(u, x, d) {
+    const r = Math.max(u - 0.12, 0), l = Math.max(-u - 0.3, 0);
+    return smooth(3, 16, d) * d * (r * r * 0.11 + l * l * 0.1) + 0.1 * Math.sin(x * 0.8 + d * 0.45) + 0.07 * Math.sin(d * 1.1 - x * 0.5);
+  }
+  function mapCells() {
+    for (let i = 0; i < GW; i++) {
+      const u = (((i + 0.5) / GW) * 2 - 1) * SPREAD;
+      cellX[i] = u;
+      for (let j = 0; j < GH; j++) {
+        const d = 1 / (((j + 0.5) / GH) * (1 / NEAR - 1 / FAR) + 1 / FAR);
+        cellY[j * GW + i] = (FOCAL * (terrain(u, (u * d * asp) / FOCAL, d) + 1.12 - CAM)) / d + shift;
+      }
+    }
+  }
+  function springs(dt) {
+    const speed = Math.hypot(pointer.vx, pointer.vy);
+    for (let j = 0, c = 0; j < GH; j++) for (let i = 0; i < GW; i++, c++) {
+      const k = c * 2;
+      let fx = -30 * pos[k] - 4.4 * vel[k], fy = -30 * pos[k + 1] - 4.4 * vel[k + 1];
+      if (pointer.on) {
+        const dx = (cellX[i] - pointer.x) * asp, dy = cellY[c] - pointer.y, r2 = dx * dx + dy * dy;
+        if (r2 < 0.5) {
+          const near = Math.exp(-r2 * 22), r = Math.sqrt(r2) + 0.05;
+          fx += near * (pointer.vx * 26 + (dx / r) * 30);
+          fy += near * (pointer.vy * 26 + (dy / r) * 30 + speed * 2);
+        }
+      }
+      for (const ring of rings) {
+        const dx = (cellX[i] - ring.x) * asp, dy = (cellY[c] - ring.y) * 1.7, r = Math.hypot(dx, dy) + 0.02;
+        const off = (r - ring.age * 1.9) / 0.2;
+        if (off * off < 9) {
+          const f = Math.exp(-off * off) * 125 * Math.exp(-ring.age * 1.5);
+          fx += (dx / r) * f;
+          fy += (dy / r) * f;
+        }
+      }
+      vel[k] += fx * dt;
+      vel[k + 1] += fy * dt;
+      pos[k] = clamp(pos[k] + vel[k] * dt, -4, 4);
+      pos[k + 1] = clamp(pos[k + 1] + vel[k + 1] * dt, -4, 4);
+    }
+    for (const ring of rings) ring.age += dt;
+    while (rings.length && rings[0].age > 2.4) rings.shift();
+    const drag = Math.exp(-dt * 9);
+    pointer.vx *= drag;
+    pointer.vy *= drag;
+  }
+
+  /* ---- build ---------------------------------------------------------------- */
+  let P, M, vao, noise, flyBuf, nearN = 0, farN = 0, quality = 1;
+  const rand = Math.random;
+  function plant() { // sown for the current shape of the window: near clovers detailed, far ones simple
+    const room = clamp(asp, 0.5, 2.2) / 1.6, thick = quality < 0.75 ? 0.65 : 1;
+    nearN = Math.round(2100 * room * thick);
+    farN = Math.round(9500 * room * thick);
+    const sow = (n, from, to, bias) => {
+      const rows = Array.from({ length: n }, () => from + (to - from) * rand() ** bias).sort((a, b) => a - b); // nearest first
+      const v = new Float32Array(n * 8);
+      rows.forEach((d, i) => v.set([
+        (rand() * 2 - 1) * SPREAD, d, 0.98 + rand() * 0.62 + (rand() < 0.06 ? 0.25 : 0), rand(),
+        rand(), rand(), rand(), (0.15 + rand() * 0.1) * (1 + d / 34),
+      ], i * 8));
+      return v;
+    };
+    for (const [name, data] of [['near', sow(nearN, NEAR, 9.5, 1.15)], ['far', sow(farN, 9.5, FAR - 1, 1.5)]]) {
+      gl.bindVertexArray(vao[name]);
+      if (vao[name].buf) gl.deleteBuffer(vao[name].buf);
+      const b = (vao[name].buf = buffer(data));
+      attr(1, b, 4, 32, 0, 1);
+      attr(2, b, 4, 32, 16, 1);
+    }
+    gl.bindVertexArray(null);
+  }
+  function build() {
+    P = {
+      sky: program(SKY_V, SKY_F), ground: program(GROUND_V, GROUND_F), field: program(FIELD_V, FIELD_F),
+      hero: program(HERO_V, HERO_F), fly: program(FLY_V, FLY_F),
+    };
+    const g = [];
+    const gx = 40, gy = 48;
+    for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) {
+      const a = (i / gx) * 2 - 1, b = ((i + 1) / gx) * 2 - 1, c = j / gy, d = (j + 1) / gy;
+      g.push(a, c, b, c, b, d, a, c, b, d, a, d);
+    }
+    const one = [];
+    leaf(one, 0, [5, 3, 2], 1);
+    M = {
+      near: mesh([5, 3, 2], 1, 7), far: mesh([2, 2, 1], 1, 3), hero: mesh([18, 12, 8], 7, 28),
+      ground: { buf: buffer(new Float32Array(g)), n: g.length / 2 }, fly: { buf: buffer(new Float32Array(one)), n: one.length / 4 },
+    };
+    vao = {};
+    for (const name of Object.keys(M)) {
+      vao[name] = gl.createVertexArray();
+      gl.bindVertexArray(vao[name]);
+      attr(0, M[name].buf, name === 'ground' ? 2 : 4, 0, 0, 0);
+    }
+    const f = new Float32Array(170 * 8);
+    for (let i = 0; i < 170; i++) f.set([rand(), rand(), rand(), rand(), rand(), rand(), rand(), 0.07 + rand() * 0.09], i * 8);
+    flyBuf = buffer(f);
+    gl.bindVertexArray(vao.fly);
+    attr(1, flyBuf, 4, 32, 0, 1);
+    attr(2, flyBuf, 4, 32, 16, 1);
+    vao.dots = gl.createVertexArray();
+    gl.bindVertexArray(vao.dots);
+    attr(1, flyBuf, 4, 32, 0, 0);
+    attr(2, flyBuf, 4, 32, 16, 0);
+    gl.bindVertexArray(null);
+    noise = noiseTexture();
+    pushTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, pushTex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16F, GW, GH);
+    for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) {
+      gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+    }
+  }
+
+  /* ---- fit the picture to the page's layout ---------------------------------- */
+  const hero = { x: 0, y: 0, unit: 1 }; // the big clover's middle and scale, in page pixels
+  let wide = true, sown = 0;
+  function fit() {
+    const top = scrollY, s = stage.getBoundingClientRect();
+    const w = root.clientWidth, h = Math.round(s.bottom + top);
+    // layout position, free of the sway we add below
+    let x = 0, y = 0;
+    for (let el = box; el; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+    hero.unit = box.offsetWidth / 120;
+    hero.x = x + 60 * hero.unit;
+    hero.y = y + 54 * hero.unit;
+    W = w; H = h;
+    asp = W / H;
+    wide = matchMedia('(min-width: 56rem)').matches;
+    shift = 1 - (2 * (wide ? Math.max(0.64 * H, y + 110 * hero.unit) : y + 122 * hero.unit)) / H;
+    const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
+    canvas.style.height = H + 'px';
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    mapCells();
+    if (Math.abs(asp / sown - 1) > 0.12 || !sown) { sown = asp; plant(); }
+  }
+
+  /* ---- the big clover follows the page's leaf picker --------------------------- */
+  const inputs = [...box.querySelectorAll('input')], labels = [...box.querySelectorAll('label')];
+  const grow = [0, 0, 0, 0], sel = [0, 0, 0, 0], kick = [0, 0, 0, 0];
+  let hover = -1;
+  labels.forEach((l, i) => {
+    l.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = i; wake(); } });
+    l.addEventListener('pointerleave', () => { if (hover === i) hover = -1; wake(); });
+  });
+
+  /* ---- draw ---------------------------------------------------------------------- */
+  let time = 40 + rand() * 400, born = 0, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6;
+  function setUp(p) {
+    gl.useProgram(p.p);
+    gl.uniform1f(p.u('uAsp'), asp);
+    gl.uniform1f(p.u('uShift'), shift);
+    gl.uniform1f(p.u('uT'), time);
+    gl.uniform1f(p.u('uNight'), night);
+    gl.uniform1i(p.u('uNoise'), 0);
+    gl.uniform1i(p.u('uPush'), 1);
+    gl.uniform2f(p.u('uRes'), canvas.width, canvas.height);
+    gl.uniform1f(p.u('uFade'), wide ? 0.13 : 0.1);
+    for (const k of KEYS) {
+      const at = p.u(k);
+      if (at) gl.uniform3f(at, ...NIGHT[k].map((v, i) => DAY[k][i] + (v - DAY[k][i]) * night));
+    }
+  }
+  function draw(dt) {
+    const calm = still.matches, ease = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
+    night = ease(night, isDark() ? 1 : 0, 5);
+    born += dt;
+    for (let i = 0; i < 4; i++) {
+      const on = inputs[i].checked;
+      sel[i] = ease(sel[i], i === 0 ? 1 : on ? 0.8 : hover === i ? 0.3 : 0, 9);
+      const want = calm || born > 0.25 + i * 0.13 ? (i === 0 ? 1 : 0.86) + (on ? 0.07 : 0) + (hover === i ? 0.05 : 0) : 0;
+      if (calm) grow[i] = want;
+      else { kick[i] += ((want - grow[i]) * 120 - kick[i] * 13) * dt; grow[i] += kick[i] * dt; } // springs open
+    }
+
+    // the stem springs in the same wind as the field
+    const u = (hero.x / W) * 2 - 1;
+    const gust = 0.5 + 0.35 * Math.sin(time * 0.7) + 0.25 * Math.sin(time * 1.63 + 1) + 0.12 * Math.sin(time * 3.1);
+    const ci = clamp(Math.round(((u / SPREAD) * 0.5 + 0.5) * GW), 0, GW - 1);
+    const cj = Math.floor(((1 / HERO - 1 / FAR) / (1 / NEAR - 1 / FAR)) * GH);
+    const shove = pos[(cj * GW + ci) * 2];
+    swayV += ((gust * 0.7 + shove * 1.6 - sway) * 22 - swayV * 5) * dt;
+    sway = calm ? 0.4 : sway + swayV * dt;
+    // and the head turns like a pinwheel: a gust whips it up quickly, then it winds down slowly.
+    // It nearly stops under a mouse or a keyboard focus ring, so a leaf is easy to pick.
+    const held = box.classList.contains('spinning') || box.querySelector(':focus-visible') || (pointer.mouse && pointer.on
+      && Math.hypot((pointer.x - u) * W, (pointer.y - 1 + (2 * hero.y) / H) * H) / 2 < 62 * hero.unit);
+    const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL, HERO) + Math.min(Math.abs(shove) * 5, 7);
+    whirlV = ease(whirlV, held ? 0 : blow, held ? 7 : blow > whirlV ? 2.6 : 0.9);
+    whirl = calm ? 0 : (whirl + whirlV * dt) % TAU;
+    const px = pointer.on ? (pointer.x - u) * 0.5 : 0, py = pointer.on ? pointer.y * 0.25 : 0;
+    tiltX = ease(tiltX, clamp(px, -0.4, 0.4) + sway * 0.12, 4);
+    tiltY = ease(tiltY, clamp(py, -0.25, 0.25), 4);
+    const dx = clamp(sway, -4, 4) * 7 * hero.unit * 0.5, turn = clamp(sway, -4, 4) * 2.4;
+    box.style.translate = `${dx.toFixed(2)}px ${(Math.abs(dx) * 0.12).toFixed(2)}px`; // the real buttons ride along
+    box.style.rotate = (turn + (whirl * 180) / Math.PI).toFixed(2) + 'deg';
+
+    const world = (2 * HERO) / (H * FOCAL); // world units per page pixel at the big clover's depth
+    const toWorld = (x, y) => [(x - W / 2) * world, CAM + ((1 - (2 * y) / H - shift) * HERO) / FOCAL, HERO];
+    const head = toWorld(hero.x + dx, hero.y + Math.abs(dx) * 0.12);
+    const footX = hero.x - 26 * hero.unit, fu = (footX / W) * 2 - 1;
+    const foot = [(footX - W / 2) * world, 0, HERO];
+    foot[1] = terrain(fu, foot[0], HERO);
+    const rad = (turn * Math.PI) / 180, len = (head[1] - foot[1]) * 0.55;
+    const bend = [head[0] - Math.sin(rad + 0.16) * len, head[1] - Math.cos(rad + 0.16) * len, HERO];
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, noise);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, pushTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RG, gl.FLOAT, pos);
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.BLEND);
+
+    setUp(P.hero);
+    gl.uniform3f(P.hero.u('uHead'), ...head);
+    gl.uniform3f(P.hero.u('uBase'), ...foot);
+    gl.uniform3f(P.hero.u('uBend'), ...bend);
+    gl.uniform2f(P.hero.u('uTilt'), tiltX, tiltY);
+    gl.uniform1f(P.hero.u('uR'), 49.5 * hero.unit * world);
+    gl.uniform1f(P.hero.u('uSpin'), rad + whirl + ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180);
+    gl.uniform4f(P.hero.u('uGrow'), ...grow.map(v => Math.max(v, 0.001)));
+    gl.uniform4f(P.hero.u('uSel'), ...sel);
+    gl.bindVertexArray(vao.hero);
+    gl.drawArrays(gl.TRIANGLES, 0, M.hero.n);
+
+    setUp(P.field);
+    gl.bindVertexArray(vao.near);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, M.near.n, nearN);
+    gl.bindVertexArray(vao.far);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, M.far.n, farN);
+
+    setUp(P.ground);
+    gl.bindVertexArray(vao.ground);
+    gl.drawArrays(gl.TRIANGLES, 0, M.ground.n);
+
+    setUp(P.sky);
+    gl.uniform3f(P.sky.u('uGlow'), u, 1 - (2 * hero.y) / H, (150 * hero.unit) / H);
+    gl.uniform1f(P.sky.u('uWide'), wide ? 1 : 0);
+    gl.bindVertexArray(vao.dots);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    setUp(P.fly);
+    gl.uniform1f(P.fly.u('uPx'), canvas.height * 0.045);
+    gl.uniform1f(P.fly.u('uPoint'), 1);
+    gl.drawArrays(gl.POINTS, 0, wide ? 170 : 80);
+    gl.uniform1f(P.fly.u('uPoint'), 0);
+    gl.bindVertexArray(vao.fly);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, M.fly.n, wide ? 34 : 14);
+    gl.depthMask(true);
+    gl.bindVertexArray(null);
+  }
+
+  /* ---- run only while it can be seen ----------------------------------------------- */
+  let raf = 0, last = 0, seen = true, dead = false, slow = 0, frames = 0;
+  function tick(now) {
+    raf = 0;
+    if (dead) return;
+    const gap = last ? now - last : 16, dt = clamp(gap / 1000, 0.001, 1 / 30);
+    last = now;
+    if (!still.matches) { time += dt; springs(dt); }
+    draw(dt);
+    // a device that can't keep up gets fewer pixels, then fewer clovers
+    if (gap < 250 && ++frames > 30) {
+      slow += gap;
+      if (frames === 90) {
+        if (slow / 60 > 23 && quality > 0.5) { quality *= 0.8; sown = 0; fit(); }
+        slow = 0;
+        frames = 0;
+      }
+    }
+    if (!still.matches) wake();
+  }
+  function wake() {
+    if (!raf && !dead && seen && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+  function rest() { cancelAnimationFrame(raf); raf = 0; last = 0; frames = 0; slow = 0; }
+
+  function track(e) {
+    const y = 1 - (2 * (e.clientY + scrollY)) / H, x = (2 * e.clientX) / W - 1, now = e.timeStamp;
+    if (pointer.on) {
+      const dt = Math.max((now - pointer.t) / 1000, 0.004);
+      pointer.vx = clamp(pointer.vx * 0.5 + (((x - pointer.x) * asp) / dt) * 0.5, -9, 9);
+      pointer.vy = clamp(pointer.vy * 0.5 + ((y - pointer.y) / dt) * 0.5, -9, 9);
+    }
+    Object.assign(pointer, { x, y, t: now, on: true, mouse: e.pointerType === 'mouse' });
+  }
+  const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
+
+  function start() {
+    try { build(); fit(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); return; }
+    document.body.prepend(canvas);
+    root.classList.add('scene-on');
+    fit();
+    addEventListener('pointermove', track, { passive: true });
+    addEventListener('pointerdown', e => {
+      track(e);
+      if (still.matches || pointer.y < -1 || e.target.closest('a, button, .slot')) return;
+      rings.push({ x: pointer.x, y: pointer.y, age: 0 });
+      if (rings.length > 4) rings.shift();
+    }, { passive: true });
+    addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') leave(); });
+    addEventListener('pointercancel', leave);
+    root.addEventListener('mouseleave', leave);
+    document.addEventListener('visibilitychange', () => { rest(); wake(); });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) rest(); wake(); }).observe(canvas);
+    new ResizeObserver(() => { fit(); draw(0.001); wake(); }).observe(stage);
+    new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    for (const q of [darkQuery, still]) q.addEventListener('change', wake);
+    box.addEventListener('change', wake);
+    canvas.addEventListener('webglcontextlost', () => { // back to the flat clover
+      dead = true;
+      rest();
+      root.classList.remove('scene-on');
+      box.style.translate = box.style.rotate = '';
+      canvas.remove();
+    });
+    wake();
+  }
+  start();
+})();
