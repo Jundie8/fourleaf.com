@@ -218,7 +218,7 @@ html:has(> .home), .home { overscroll-behavior-y: none; }
 .stage { display: flex; flex-direction: column; align-items: center; flex: 1; padding: clamp(.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 5vh, 3rem); }
 .stage .clover { flex: 1; align-content: space-between; width: 100%; overflow-x: visible; }
 @media (min-width: 56rem) {
-  .home .wrap { max-width: 72rem; }
+  .home .wrap, .site-header .wrap { max-width: 72rem; } /* the header keeps its place from page to page */
   .stage { display: grid; grid-template: "title clover" auto "lede clover" auto "slot clover" 1fr / minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 3rem; justify-items: start; text-align: left; padding-top: clamp(1.5rem, 9vh, 6rem); }
   .stage h1 { grid-area: title; }
   .stage .lede { grid-area: lede; margin-inline: 0; }
