@@ -481,7 +481,7 @@
 
   /* ---- the FAQ: open or close every answer at once --------------------------------- */
   function faqTools() {
-    const faq = $('.faq');
+    const faq = $('.faq:not(.in-group)'); // YourMenu's grouped questions are short enough without the button
     const items = faq ? $$('details', faq) : [];
     if (items.length < 3) return;
     const btn = document.createElement('button');
