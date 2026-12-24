@@ -392,11 +392,11 @@ void main() {
       return s;
     });
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(p) + shaders.map(s => gl.getShaderInfoLog(s)).join('\n'));
-    }
+    const check = () => { // waits for the driver, so ask only once everything has been handed over
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) + shaders.map(s => gl.getShaderInfoLog(s)).join('\n'));
+    };
     const at = {};
-    return { p, u: name => (name in at ? at[name] : (at[name] = gl.getUniformLocation(p, name))) };
+    return { p, check, u: name => (name in at ? at[name] : (at[name] = gl.getUniformLocation(p, name))) };
   }
   const buffer = data => {
     const b = gl.createBuffer();
@@ -447,27 +447,43 @@ void main() {
     const v = [];
     if (stems) stem(v, stems);
     for (let k = 0; k < 4; k++) leaf(v, k, steps, cols);
-    return { buf: buffer(new Float32Array(v)), n: v.length / 4 };
+    // neighbouring triangles share corners: each is worked out once
+    const seen = new Map(), corners = [], order = [];
+    for (let i = 0; i < v.length; i += 4) {
+      const key = v[i] + 0 + ',' + v[i + 1] + ',' + v[i + 2] + ',' + v[i + 3];
+      if (!seen.has(key)) { seen.set(key, seen.size); corners.push(v[i] + 0, v[i + 1], v[i + 2], v[i + 3]); }
+      order.push(seen.get(key));
+    }
+    const list = [];
+    for (let i = 0; i < order.length; i += 3) {
+      const [a, b, c] = order.slice(i, i + 3);
+      if (a !== b && b !== c && a !== c) list.push(a, b, c);
+    }
+    return { buf: buffer(new Float32Array(corners)), list: new Uint16Array(list), n: list.length };
   };
 
   // one small tiling noise picture feeds the wind and the clouds
   const S = 256, data = new Uint8Array(S * S * 4);
   function noiseTexture() {
     const layer = period => {
-      const g = Float32Array.from({ length: period * period }, rand);
-      return (x, y) => {
-        const fx = (x / S) * period, fy = (y / S) * period, x0 = Math.floor(fx), y0 = Math.floor(fy);
-        const tx = smooth(0, 1, fx - x0), ty = smooth(0, 1, fy - y0), x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
-        const a = g[y0 * period + x0], b = g[y0 * period + x1], c = g[y1 * period + x0], d = g[y1 * period + x1];
-        return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
-      };
+      const g = new Float32Array(period * period), at = new Uint8Array(S), next = new Uint8Array(S), part = new Float64Array(S), out = new Float64Array(S * S);
+      for (let i = 0; i < g.length; i++) g[i] = rand();
+      for (let i = 0; i < S; i++) { const f = (i / S) * period; at[i] = Math.floor(f); next[i] = (at[i] + 1) % period; part[i] = smooth(0, 1, f - at[i]); }
+      for (let y = 0, i = 0; y < S; y++) {
+        const y0 = at[y] * period, y1 = next[y] * period, ty = part[y];
+        for (let x = 0; x < S; x++, i++) {
+          const tx = part[x], a = g[y0 + at[x]], b = g[y0 + next[x]], c = g[y1 + at[x]], d = g[y1 + next[x]];
+          out[i] = a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+        }
+      }
+      return out;
     };
     const big = [5, 10, 20, 40, 80].map(layer), small = [8, 17].map(layer);
-    for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) {
+    for (let k = 0, i = 0; k < S * S; k++, i += 4) {
       let v = 0, w = 0.5;
-      for (const f of big) { v += f(x, y) * w; w /= 2; }
+      for (let j = 0; j < 5; j++) { v += big[j][k] * w; w /= 2; }
       data[i] = clamp(v / 0.97, 0, 1) * 255;
-      data[i + 1] = (small[0](x, y) * 0.7 + small[1](x, y) * 0.3) * 255;
+      data[i + 1] = (small[0][k] * 0.7 + small[1][k] * 0.3) * 255;
       data[i + 3] = 255;
     }
     const t = gl.createTexture();
@@ -556,11 +572,12 @@ void main() {
       const v = new Float32Array(n * 8);
       const placed = [];
       const spot = d => { // up close, take the roomiest of a few random spots so big clovers don't pile up
+        if (d >= 6) return (rand() * 2 - 1) * SPREAD;
         let best = 0, room = -1;
-        for (let k = d < 6 ? 7 : 1; k > 0; k--) {
+        for (let k = 7; k > 0; k--) {
           const u = (rand() * 2 - 1) * SPREAD, x = (u * d * asp) / FOCAL;
           let gap = 9;
-          for (let j = Math.max(0, placed.length - 90); j < placed.length; j++) gap = Math.min(gap, Math.hypot(x - placed[j][0], d - placed[j][1]));
+          for (let j = Math.max(0, placed.length - 90); j < placed.length; j++) { const a = x - placed[j][0], b = d - placed[j][1]; gap = Math.min(gap, Math.sqrt(a * a + b * b)); }
           if (gap > room) { room = gap; best = u; }
         }
         placed.push([(best * d * asp) / FOCAL, d]);
@@ -605,6 +622,10 @@ void main() {
       vao[name] = gl.createVertexArray();
       gl.bindVertexArray(vao[name]);
       attr(0, M[name].buf, name === 'ground' || name === 'air' ? 2 : 4, 0, 0, 0);
+      if (M[name].list) {
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M[name].list, gl.STATIC_DRAW);
+      }
     }
     reseed(3);
     const f = new Float32Array(170 * 8);
@@ -819,13 +840,13 @@ void main() {
     gl.uniform1f(P.hero.u('uSpin'), rad + whirl + spun());
     gl.uniform4f(P.hero.u('uSel'), ...sel);
     gl.bindVertexArray(vao.hero);
-    gl.drawArrays(gl.TRIANGLES, 0, M.hero.n);
+    gl.drawElements(gl.TRIANGLES, M.hero.n, gl.UNSIGNED_SHORT, 0);
 
     setUp(P.field);
     gl.bindVertexArray(vao.near);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, M.near.n, nearN);
+    gl.drawElementsInstanced(gl.TRIANGLES, M.near.n, gl.UNSIGNED_SHORT, 0, nearN);
     gl.bindVertexArray(vao.far);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, M.far.n, farN);
+    gl.drawElementsInstanced(gl.TRIANGLES, M.far.n, gl.UNSIGNED_SHORT, 0, farN);
 
     setUp(P.ground);
     gl.bindVertexArray(vao.ground);
@@ -968,7 +989,7 @@ void main() {
 
   function start() {
     const going = recall();
-    try { build(); fit(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); root.classList.add('scene-off'); return; }
+    try { build(); fit(); for (const k in P) P[k].check(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); root.classList.add('scene-off'); return; }
     document.body.prepend(canvas);
     root.classList.add('scene-on');
     if (going) root.classList.add('scene-same'); // already in the field: no fade-in
