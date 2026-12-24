@@ -235,7 +235,7 @@
     box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   }
 
-  /* ---- a ladybug wanders the clover; poke it and it flies off --------------- */
+  /* ---- a ladybug flies in and wanders the clover; poke it and it flies off --------------- */
   function ladybug(root) {
     if (calm()) return;
     const box = $('.clover-box', root);
@@ -277,6 +277,11 @@
       timer = setTimeout(wander, 4200 + Math.random() * 3200);
     }
 
+    bug.addEventListener('landed', () => {
+      bug.classList.replace('in', 'on');
+      timer = setTimeout(wander, 3500);
+    }, { once: true });
+
     bug.addEventListener('click', () => {
       gone = true;
       clearTimeout(timer);
@@ -293,10 +298,17 @@
       walk.className = 'bug-walk';
       walk.appendChild(bug);
       box.appendChild(walk);
-      bug.getBoundingClientRect(); // settle the start position before it moves
-      bug.classList.add('on');
-      timer = setTimeout(wander, 3500);
-    }, 6500);
+      bug.classList.add('in');
+      // The clover field flies it in and says when it has landed. Without the field it comes in a simpler way.
+      if (document.documentElement.classList.contains('scene-on')) return;
+      const at = (dx, dy) => `${(x * scale() + dx).toFixed(1)}px ${(y * scale() + dy).toFixed(1)}px`;
+      const far = -box.getBoundingClientRect().left - x * scale() - 40;
+      bug.animate({
+        translate: [at(far, 90), at(far * 0.45, 120), at(far * 0.12, 30), at(0, 0)],
+        rotate: ['90deg', '80deg', '50deg', '0deg'],
+        scale: [2, 1.9, 1.5, 1],
+      }, { duration: 3800, easing: 'cubic-bezier(.3, .5, .4, 1)' }).onfinish = () => bug.dispatchEvent(new Event('landed'));
+    }, 4000);
   }
 
   /* ---- long pages get a clover that shows reading progress ----------------- */

@@ -392,6 +392,7 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
 /* a ladybug that wanders the clover (site.js adds it after a few seconds) */
 .clover-box .bug-walk { transform: rotate(var(--spin, 0deg)); transform-origin: 50% 42.2%; pointer-events: none; }
 .clover-box .bug { pointer-events: auto; position: absolute; inset: auto; left: 0; top: 0; z-index: var(--z-above); width: 21px; height: 26px; margin: -13px 0 0 -10px; translate: var(--x, 0) var(--y, 0); rotate: var(--a, 0deg); opacity: 0; cursor: pointer; transition: translate 2.6s ease-in-out, rotate .6s ease-in-out, opacity .8s; }
+.clover-box .bug.in { opacity: 1; transition: none; pointer-events: none; } /* flying in */
 .clover-box .bug.on { opacity: 1; }
 .clover-box .bug svg { width: 100%; height: 100%; }
 .clover-box .bug.walking { animation: crawl .32s ease-in-out infinite; }
