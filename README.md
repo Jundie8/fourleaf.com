@@ -14,13 +14,13 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Home: the clover, the YourMenu card, the lucky patch |
+| `index.html` | Home, a single screen: the clover field and the YourMenu card. Contact, legal links and the game live under the three tabs |
 | `yourmenu/` | YourMenu's pages: `index.html`, `support/`, `privacy/`, `terms/` |
 | `greenlit/` | Redirects from the app's old name to `yourmenu/`; builds already installed link here |
 | `lucky/` | The lucky meadow game (Endless and Daily) |
 | `404.html` | Not-found page, which doubles as a clover hunt |
-| `style.css` | Every style, light and dark, tokens at the top |
-| `site.js` | Optional behaviour: clover, demo, theme switch, legal-page index, small touches |
+| `style.css` | Every style, tokens at the top. The site is dark only |
+| `site.js` | Optional behaviour: clover, ladybug, demo, legal-page index, small touches |
 | `lucky.js` | The game. Only `/lucky/` loads it |
 | `field.js` | The clover field behind the home page (hand-written WebGL2). Only `/` loads it |
 | `scripts/` | `stamp.sh` and `check.py` (below) |
@@ -54,7 +54,6 @@ Only on your own device, never sent anywhere:
 
 | Key | Holds |
 | --- | --- |
-| `fl-theme` | Auto / Light / Dark choice |
 | `fl-lucky`, `fl-daily` | Game best round, fastest find, and the daily result and streak |
 | `fl-lucky-sr` | The game's screen reader mode |
 

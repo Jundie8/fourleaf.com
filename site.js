@@ -1,7 +1,7 @@
 /* Four Leaf: the playful layer. Every page works without this file, and it makes
    no network requests. It adds, where the page has the markup for it:
    the clover (lean, spin, a ladybug), the lucky patch, the YourMenu diet demo,
-   the Auto/Light/Dark switch, a sticky index for the legal pages, the FAQ's
+   a sticky index for the legal pages, the FAQ's
    expand-all, copy-address, back-to-top, and a leaf rain if you type "luck". */
 (() => {
   'use strict';
@@ -364,7 +364,7 @@
 
     const spots = [[60, 25], [90, 54], [60, 83], [30, 54]]; // the middle of each leaf, in the clover's 120-unit space
     const scale = () => box.clientWidth / 120;
-    let x = 60, y = 134, heading = 0, last = -1, timer = 0, gone = false;
+    let x = 60, y = 25, heading = 0, last = -1, timer = 0, gone = false;
 
     function walkTo(nx, ny) {
       let a = (Math.atan2(nx - x, -(ny - y)) * 180) / Math.PI;
@@ -385,7 +385,12 @@
         let i;
         do { i = Math.floor(Math.random() * spots.length); } while (i === last);
         last = i;
-        walkTo(spots[i][0] + (Math.random() - 0.5) * 8, spots[i][1] + (Math.random() - 0.5) * 8);
+        walkTo(60, 54); // through the middle, so it never walks on air
+        timer = setTimeout(() => {
+          walkTo(spots[i][0] + (Math.random() - 0.5) * 8, spots[i][1] + (Math.random() - 0.5) * 8);
+          timer = setTimeout(wander, 4200 + Math.random() * 3200);
+        }, 2600);
+        return;
       }
       timer = setTimeout(wander, 4200 + Math.random() * 3200);
     }
@@ -402,10 +407,13 @@
     setTimeout(() => {
       bug.style.setProperty('--x', x * scale() + 'px');
       bug.style.setProperty('--y', y * scale() + 'px');
-      box.appendChild(bug);
+      const walk = document.createElement('i'); // turns with the leaves when the clover is spun
+      walk.className = 'bug-walk';
+      walk.appendChild(bug);
+      box.appendChild(walk);
       bug.getBoundingClientRect(); // settle the start position before it moves
       bug.classList.add('on');
-      timer = setTimeout(wander, 700);
+      timer = setTimeout(wander, 3500);
     }, 6500);
   }
 
@@ -466,53 +474,6 @@
       clearTimeout(timer);
       timer = setTimeout(() => { btn.textContent = 'Copy address'; btn.classList.remove('done'); status.textContent = ''; }, 2200);
     });
-  }
-
-  /* ---- Auto / Light / Dark, remembered on this device ------------------------ */
-  function theme() {
-    const KEY = 'fl-theme';
-    const root = document.documentElement;
-    const footer = $('.site-footer .wrap');
-    if (!footer) return;
-    const metas = $$('meta[name="theme-color"]');
-    const originals = metas.map(m => m.content);
-    const bg = { light: '#fff8ec', dark: '#1a1814' };
-    const ICONS = {
-      auto: '<circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/>',
-      light: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
-      dark: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>',
-    };
-    const LABELS = { auto: 'Match my device', light: 'Light', dark: 'Dark' };
-    const read = () => { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'auto'; } catch (e) { return 'auto'; } };
-
-    const box = $('[data-theme-slot]', footer);
-    if (!box) return;
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', 'Colour theme');
-    const buttons = Object.keys(ICONS).map(mode => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.mode = mode;
-      b.setAttribute('aria-label', LABELS[mode]);
-      b.title = LABELS[mode];
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[mode]}</svg>`;
-      box.appendChild(b);
-      return b;
-    });
-
-    function apply(mode) {
-      if (mode === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = mode;
-      metas.forEach((m, i) => { m.content = mode === 'auto' ? originals[i] : bg[mode]; });
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    }
-    box.addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      try { b.dataset.mode === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, b.dataset.mode); } catch (err) { /* private mode: it still works for this visit */ }
-      apply(b.dataset.mode);
-    });
-    addEventListener('storage', e => { if (e.key === KEY) apply(read()); }); // another tab changed it
-    apply(read());
   }
 
   /* ---- legal pages: section links, and a sticky "you are here" index on wide screens ---- */
@@ -634,7 +595,6 @@
   $$('.clover').forEach(spin);
   $$('.clover').forEach(ladybug);
   $$('[data-copy]').forEach(copyButton);
-  theme();
   legal();
   faqTools();
   toTop();

@@ -6,29 +6,29 @@
 
 /* ---- tokens ---------------------------------------------------------- */
 :root {
-  color-scheme: light dark;
-  --bg: #fff8ec;
-  --surface: #fbf3df;
-  --raised: #ffffff;
-  --text: #3f3d56;
-  --muted: #5f6573;
-  --rule: #eadfc6;
-  --ghost: #cdbf9d;
-  --edge: #948768; /* outlines of controls: 3:1 on the page */
-  --green: #059669;
-  --green-deep: #047857;
-  --on-green: #ffffff;
-  --tint: #e2f3e4;
-  --go: #059669;
-  --ask: #d97706;
-  --stop: #dc2626;
-  --go-ink: #047857;
-  --ask-ink: #92400e;
-  --stop-ink: #b91c1c;
-  --link: #047857;
-  --sel: rgba(5, 150, 105, .25);
-  --glow: rgba(5, 150, 105, .14);
-  --shadow: 0 1px 2px rgba(63, 61, 86, .06), 0 16px 36px -20px rgba(63, 61, 86, .35);
+  color-scheme: dark;
+  --bg: #1a1814;
+  --surface: #24211c;
+  --raised: #2c2924;
+  --text: #f5f1e8;
+  --muted: #aaa59b;
+  --rule: #3a362f;
+  --ghost: #5d574a;
+  --edge: #7f796c; /* outlines of controls: 3:1 on the page */
+  --green: #10b981;
+  --green-deep: #10b981;
+  --on-green: #052e22;
+  --tint: rgba(16, 185, 129, .15);
+  --go: #10b981;
+  --ask: #fbbf24;
+  --stop: #ef4444;
+  --go-ink: #34d399;
+  --ask-ink: #fbbf24;
+  --stop-ink: #f87171;
+  --link: #34d399;
+  --sel: rgba(52, 211, 153, .3);
+  --glow: rgba(16, 185, 129, .17);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 36px -20px rgba(0, 0, 0, .7);
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   /* SF Rounded where the browser exposes it (Safari); plain system font elsewhere */
@@ -45,61 +45,6 @@
   --clover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-35 -35 70 70'%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(90)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(180)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(270)'/%3E%3C/svg%3E");
   --arrow-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 11.5l7-7M6 4.5h5.5V10' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6l3 3L12.8 5' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-/* Dark follows the system unless the visitor picked light; a picked dark wins either way.
-   The two dark blocks are the same tokens: keep them in sync. */
-:root[data-theme="light"] { color-scheme: light; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #1a1814;
-    --surface: #24211c;
-    --raised: #2c2924;
-    --text: #f5f1e8;
-    --muted: #aaa59b;
-    --rule: #3a362f;
-    --ghost: #5d574a;
-    --edge: #7f796c;
-    --green: #10b981;
-    --green-deep: #10b981;
-    --on-green: #052e22;
-    --tint: rgba(16, 185, 129, .15);
-    --go: #10b981;
-    --ask: #fbbf24;
-    --stop: #ef4444;
-    --go-ink: #34d399;
-    --ask-ink: #fbbf24;
-    --stop-ink: #f87171;
-    --link: #34d399;
-    --sel: rgba(52, 211, 153, .3);
-    --glow: rgba(16, 185, 129, .17);
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 36px -20px rgba(0, 0, 0, .7);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #1a1814;
-  --surface: #24211c;
-  --raised: #2c2924;
-  --text: #f5f1e8;
-  --muted: #aaa59b;
-  --rule: #3a362f;
-  --ghost: #5d574a;
-  --edge: #7f796c;
-  --green: #10b981;
-  --green-deep: #10b981;
-  --on-green: #052e22;
-  --tint: rgba(16, 185, 129, .15);
-  --go: #10b981;
-  --ask: #fbbf24;
-  --stop: #ef4444;
-  --go-ink: #34d399;
-  --ask-ink: #fbbf24;
-  --stop-ink: #f87171;
-  --link: #34d399;
-  --sel: rgba(52, 211, 153, .3);
-  --glow: rgba(16, 185, 129, .17);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 36px -20px rgba(0, 0, 0, .7);
 }
 
 /* People who ask their device for more contrast get stronger lines and body-coloured secondary text. */
@@ -142,6 +87,7 @@ img, svg { display: block; max-width: 100%; }
 .brand img { width: 30px; height: 30px; transition: transform .6s var(--spring); }
 .site-header nav { display: flex; flex-wrap: wrap; gap: .15rem; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: .95rem; font-weight: 600; transition: background-color .2s, color .2s; }
+@media (max-width: 26rem) { .site-header nav a { padding: 0 .5rem; } }
 .site-header nav a[aria-current="page"] { color: var(--green-deep); background: var(--tint); }
 
 .site-footer { margin-top: clamp(3rem, 9vw, 5.5rem); padding: 1.5rem 0 2.5rem; color: var(--muted); font-size: .9rem; }
@@ -150,15 +96,6 @@ img, svg { display: block; max-width: 100%; }
 .site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; color: var(--muted); text-decoration: none; }
 .site-footer p { margin: 0; }
 
-/* the Auto / Light / Dark switch (site.js adds it to the footer) */
-.theme { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--surface); }
-.theme:empty { visibility: hidden; }
-.js .theme { min-width: 142px; min-height: 48px; }
-@media (max-width: 20rem) { .js .theme { min-width: 0; } }
-.theme button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; transition: background-color .2s, color .2s, transform .3s var(--spring); }
-.theme button[aria-pressed="true"] { background: var(--raised); color: var(--green-deep); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-.theme svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.theme .fill { fill: currentColor; stroke: none; }
 
 /* ---- type ------------------------------------------------------------ */
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; overflow-wrap: break-word; }
@@ -213,7 +150,6 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 .clover input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
 
 .lg { --y: -2px; --s: 1.5; transform: rotate(calc(var(--r) + var(--spin, 0deg))) translateY(calc(var(--y) + var(--lean, 0px))) scale(var(--s)); transition: transform .45s var(--spring); }
-.clover input:checked + svg .lg { --y: -6px; --s: 1.58; }
 .clover-box.spinning .lg { transition: none; }
 .clover-box { touch-action: pan-y; }
 .leaf { fill: var(--surface); stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: visiblePainted; cursor: pointer; transition: fill .25s, stroke .25s; }
@@ -246,10 +182,11 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 .slot :focus-visible { outline: none; }
 
 /* ---- home: the clover field (field.js draws it behind the first screen) ---- */
-.scene { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; pointer-events: none; animation: arrive 1.2s ease-out; }
+.scene { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; pointer-events: none; animation: arrive .5s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
-.home > main { padding-top: 0; }
-.stage { display: flex; flex-direction: column; align-items: center; min-height: calc(100vh - 4.6rem); min-height: calc(100svh - 4.6rem); padding: clamp(.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 5vh, 3rem); }
+.home { overflow-x: clip; min-height: 100vh; min-height: 100svh; }
+.home > main { display: flex; flex-direction: column; padding-top: 0; }
+.stage { display: flex; flex-direction: column; align-items: center; flex: 1; padding: clamp(.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 5vh, 3rem); }
 .stage .clover { flex: 1; align-content: space-between; width: 100%; overflow-x: visible; }
 @media (min-width: 56rem) {
   .home .wrap { max-width: 72rem; }
@@ -261,15 +198,18 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
   .stage .clover-box { grid-area: clover; justify-self: center; width: clamp(280px, 27vw, 380px); }
   .stage .slot { grid-area: slot; align-self: start; margin-top: 2rem; }
 }
+/* nothing pops in: the flat clover waits to see whether the drawn one starts (two seconds at most) */
+.js:not(.scene-on):not(.scene-off) .stage .clover-box { animation: hold 0s 2s backwards; }
+@keyframes hold { from { opacity: 0; } }
+.scene-on .stage .bug svg { visibility: hidden; }
 /* the drawn clover takes over; the real one stays underneath as the buttons */
 .scene-on .stage .stem, .scene-on .stage .vein, .scene-on .stage .clover-box::before { visibility: hidden; }
-.scene-on .stage .clover label .leaf { fill: transparent; stroke: transparent; }
+.scene-on .stage .clover label .leaf { fill: transparent; stroke: transparent; transition: none; }
 .scene-on .stage .clover input:focus-visible + svg .leaf { stroke: var(--text); }
 .scene-on .stage .clover-box { animation: none; transform-origin: 50% 42.2%; }
-.scene-on .stage .lede { color: var(--text); }
-.scene-on .site-header nav a { color: var(--text); }
+.stage .lede { color: var(--text); }
+.home .site-header nav a { color: var(--text); }
 
-.hello { text-align: center; margin: clamp(2rem, 6vw, 3rem) 0 0; color: var(--muted); }
 
 /* ---- yourmenu: three dots, the demo, the steps ------------------------ */
 
@@ -436,11 +376,12 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
 .totop .glyph { width: 20px; height: 20px; background: var(--green); -webkit-mask: var(--clover) center / contain no-repeat; mask: var(--clover) center / contain no-repeat; transform: rotate(calc(var(--p, 0) * 360deg)); }
 
 /* a ladybug that wanders the clover (site.js adds it after a few seconds) */
-.clover-box > .bug { position: absolute; inset: auto; left: 0; top: 0; z-index: var(--z-above); width: 21px; height: 26px; margin: -13px 0 0 -10px; translate: var(--x, 0) var(--y, 0); rotate: var(--a, 0deg); opacity: 0; cursor: pointer; transition: translate 2.6s ease-in-out, rotate .6s ease-in-out, opacity .8s; }
-.clover-box > .bug.on { opacity: 1; }
-.clover-box > .bug svg { width: 100%; height: 100%; }
-.clover-box > .bug.walking { animation: crawl .32s ease-in-out infinite; }
-.clover-box > .bug.fly { translate: var(--x) calc(var(--y) - 170px); scale: 2.2; opacity: 0; cursor: default; transition: translate 1.1s cubic-bezier(.5, 0, .9, .5), scale 1.1s, opacity 1s; }
+.clover-box .bug-walk { transform: rotate(var(--spin, 0deg)); transform-origin: 50% 42.2%; pointer-events: none; }
+.clover-box .bug { pointer-events: auto; position: absolute; inset: auto; left: 0; top: 0; z-index: var(--z-above); width: 21px; height: 26px; margin: -13px 0 0 -10px; translate: var(--x, 0) var(--y, 0); rotate: var(--a, 0deg); opacity: 0; cursor: pointer; transition: translate 2.6s ease-in-out, rotate .6s ease-in-out, opacity .8s; }
+.clover-box .bug.on { opacity: 1; }
+.clover-box .bug svg { width: 100%; height: 100%; }
+.clover-box .bug.walking { animation: crawl .32s ease-in-out infinite; }
+.clover-box .bug.fly { translate: var(--x) calc(var(--y) - 170px); scale: 2.2; opacity: 0; cursor: default; transition: translate 1.1s cubic-bezier(.5, 0, .9, .5), scale 1.1s, opacity 1s; }
 @keyframes crawl { 50% { scale: 1.1; } }
 
 /* ---- the lucky meadow (a game, on /lucky/) ----------------------------------- */
@@ -505,14 +446,12 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
   .chip-x:hover { color: var(--stop-ink); }
   .meadow button:not(.miss):not(.found):not(.reveal):hover { color: var(--green); }
   .meadow button:not(.miss):not(.found):not(.reveal):hover svg { --hv: 1.2; }
-  .theme button:not([aria-pressed="true"]):hover { color: var(--text); transform: scale(1.08); }
   .brand:hover img { transform: rotate(90deg); }
   .site-header nav a:hover { color: var(--text); background: var(--surface); }
   .site-footer nav a:hover { color: var(--text); text-decoration: underline; }
   .button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px var(--green); text-decoration: none; }
   .button.ghost:hover { border-color: var(--green); box-shadow: none; }
   a:hover > .arrow, .card:hover .arrow { transform: translateX(4px); }
-  .lg:hover { --y: -5px; }
   html:not(.scene-on) .lg:hover .leaf { stroke: var(--green); }
   .slot:has(.cap-link:hover) { transform: translateY(-3px); }
   .chip:hover { border-color: var(--green); }
@@ -534,20 +473,20 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes bloom { from { opacity: 0; transform: rotate(var(--r)) translateY(0) scale(.1); } }
 @keyframes sway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(2.5deg); } 75% { transform: rotate(-2.5deg); } }
-@keyframes nudge { 45% { transform: rotate(var(--r)) translateY(-9px) scale(1.58); } }
+@keyframes nudge { 45% { transform: rotate(var(--r)) translateY(-5px) scale(var(--s)); } }
 @keyframes wiggle { 25% { transform: rotate(-12deg) scale(.9); } 75% { transform: rotate(12deg) scale(.9); } }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .hero > *, .lost > * { animation: rise .7s var(--ease) backwards; }
+  .hero > :not(.stage), .lost > * { animation: rise .7s var(--ease) backwards; }
   .hero > :nth-child(2), .lost > :nth-child(2) { animation-delay: .06s; }
   .hero > :nth-child(3), .lost > :nth-child(3) { animation-delay: .12s; }
-  .lg { animation: bloom .8s var(--spring) calc(var(--i, 0) * 110ms + 150ms) backwards; }
+  .scene-off .lg { animation: bloom .8s var(--spring) calc(var(--i, 0) * 110ms + 150ms) backwards; }
   /* once the clover has bloomed, the empty leaves wave hello so touch users know they can be tapped */
-  .clover-box label:nth-of-type(n+2) .lg { animation: bloom .8s var(--spring) calc(var(--i, 0) * 110ms + 150ms) backwards, nudge .8s ease-in-out calc(2.4s + var(--i, 0) * 160ms) 1; }
+  .scene-off .clover-box label:nth-of-type(n+2) .lg { animation: bloom .8s var(--spring) calc(var(--i, 0) * 110ms + 150ms) backwards, nudge .8s ease-in-out calc(2.4s + var(--i, 0) * 160ms) 1; }
 
-  .clover-box { animation: sway 6s ease-in-out 1.4s 3; transform-origin: 50% 42%; }
+  .scene-off .clover-box { animation: sway 6s ease-in-out 1.4s 3; transform-origin: 50% 42%; }
   .patch-grid button.miss { animation: wiggle .4s; }
-  .slot .cap { animation: rise .4s var(--ease); }
+  .slot .cap-soft { animation: rise .4s var(--ease); }
   @view-transition { navigation: auto; }
   .site-header { view-transition-name: site-header; }
 }
@@ -566,8 +505,9 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
 }
 
 @media print {
-  .site-header nav, .site-footer nav, .patch, .skip, .totop, .toc, .toc-side, .anchor, .theme, .faq-tools, .button.ghost, .game { display: none; }
+  .site-header nav, .site-footer nav, .patch, .skip, .totop, .toc, .toc-side, .anchor, .faq-tools, .button.ghost, .game { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --raised: #fff; --text: #000; --muted: #444; --rule: #ccc; --link: #047857; --green-deep: #047857; --tint: #eef7f0; }
   body { background: #fff; color: #000; }
   .button { min-height: 0; padding: 0; background: none; color: #000; text-decoration: underline; }
   h2, h3 { break-after: avoid; }

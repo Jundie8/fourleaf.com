@@ -15,7 +15,7 @@
   canvas.className = 'scene';
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true });
-  if (!gl) return;
+  if (!gl) { root.classList.add('scene-off'); return; } // scene-off: show the flat clover
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const NEAR = 2.1, FAR = 46, FOCAL = 2.2, CAM = 2.05, HERO = 7.2, SPREAD = 1.15;
@@ -23,26 +23,17 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-  /* ---- colours: day and night, blended when the theme changes ------------- */
-  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const NIGHT = {
+  /* ---- colours ------------------------------------------------------------- */
+  const COLOURS = {
     bg: '#1a1814', top: '#0e1516', low: '#5d7a72', cloud: '#0b1112', lit: '#93aea4',
     deep: '#053527', mid: '#0f8f66', pale: '#d5eedd', fog: '#4b665f', ground: '#04150f', live: '#12c98d', bud: '#1d4a3c', rim: '#a9f0d2',
   };
-  const DAY = {
-    bg: '#fff8ec', top: '#fff8ec', low: '#ffe9bd', cloud: '#dfe9d8', lit: '#fffdf6',
-    deep: '#0a6b48', mid: '#2bb47f', pale: '#f3fbd9', fog: '#dcebc4', ground: '#0b4f37', live: '#06a371', bud: '#a9cfae', rim: '#ffffff',
-  };
-  const KEYS = Object.keys(NIGHT);
-  for (const set of [NIGHT, DAY]) for (const k of KEYS) set[k] = rgb(set[k]);
-  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkQuery.matches);
-  let night = isDark() ? 1 : 0;
+  for (const k of Object.keys(COLOURS)) COLOURS[k] = [1, 3, 5].map(i => parseInt(COLOURS[k].slice(i, i + 2), 16) / 255);
 
   /* ---- shaders ------------------------------------------------------------ */
   const COMMON = `#version 300 es
 precision highp float;
-uniform float uAsp, uShift, uT, uNight;
+uniform float uAsp, uShift, uT;
 uniform vec3 bg, top, low, cloud, lit, deep, mid, pale, fog, ground, live, bud, rim;
 uniform sampler2D uNoise, uPush;
 const float F = ${FOCAL.toFixed(3)}, CAM = ${CAM.toFixed(3)}, N0 = ${NEAR.toFixed(3)}, F0 = ${FAR.toFixed(3)};
@@ -102,7 +93,6 @@ void main() {
 }`;
   const FIELD_F = COMMON + `
 in vec2 vL; in vec3 vN; in float vGust, vRand, vAo, vDist, vStem, vEdge;
-uniform vec2 uRes; uniform float uFade;
 out vec4 o;
 void main() {
   vec3 sun = normalize(vec3(.55, .75, .25)), n = normalize(vN);
@@ -117,9 +107,7 @@ void main() {
   } else c = mix(deep, mid, .5 * vL.y);
   float light = .62 + .5 * max(dot(n, sun), 0.) + .22 * pow(max(-n.z, 0.), 2.);
   c *= light * mix(.16, 1.04, vAo * vAo * (3. - 2. * vAo));
-  c = mix(c, fog, 1. - exp(-max(vDist - 5., 0.) * mix(.03, .036, uNight)));
-  float y = gl_FragCoord.y / uRes.y;
-  c = mix(bg, c, smoothstep(0., uFade, y));
+  c = mix(c, fog, 1. - exp(-max(vDist - 5., 0.) * .036));
   o = vec4(c, 1.);
 }`;
   const GROUND_V = COMMON + `
@@ -129,10 +117,10 @@ void main() {
   vDist = d; gl_Position = project(vec3(x, terrain(aV.x * 1.2, x, d) + .02 * d, d));
 }`;
   const GROUND_F = COMMON + `
-in float vDist; uniform vec2 uRes; uniform float uFade; out vec4 o;
+in float vDist; out vec4 o;
 void main() {
   vec3 c = mix(ground, mix(deep, fog, .6), 1. - exp(-max(vDist - 4., 0.) * .06));
-  o = vec4(mix(bg, c, smoothstep(0., uFade, gl_FragCoord.y / uRes.y)), 1.);
+  o = vec4(c, 1.);
 }`;
   const SKY_V = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.), 1., 1.); }`;
@@ -147,13 +135,13 @@ void main() {
   float n = fb(p + warp * .07), n2 = fb(p + warp * .07 + vec2(-.012, .02));
   float dens = smoothstep(.4, .6, n), edge = clamp((n - n2) * 6. + .22, 0., 1.);
   vec3 c = mix(low, top, smoothstep(0., 1.05, h));
-  c = mix(c, cloud, dens * mix(.75, .82, uNight));
-  c = mix(c, lit, edge * mix(.85, .72, uNight) * (1. - .6 * smoothstep(.3, 1.2, h)));
+  c = mix(c, cloud, dens * .82);
+  c = mix(c, lit, edge * .72 * (1. - .6 * smoothstep(.3, 1.2, h)));
   // quieter behind the words
   float quiet = mix(smoothstep(.15, .75, h), smoothstep(.25, -.55, q.x), uWide);
-  c = mix(c, mix(bg, top, .6), quiet * mix(.62, .74, uNight));
+  c = mix(c, mix(bg, top, .6), quiet * .74);
   float r = length((q - uGlow.xy) * vec2(uAsp, 1.)) / uGlow.z;
-  c += mix(vec3(.1, .08, .0), vec3(.07, .24, .17), uNight) * exp(-r * r * 1.1) * mix(.5, 1., uNight);
+  c += vec3(.07, .24, .17) * exp(-r * r * 1.1) * 1.;
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 160.;
   o = vec4(c, 1.);
 }`;
@@ -179,35 +167,36 @@ in vec2 vL; in float vA, vLight; uniform float uPoint; out vec4 o;
 void main() {
   if (uPoint > .5) {
     float r = length(gl_PointCoord - .5) * 2.;
-    o = vec4(mix(mid, pale, uNight), vA * (1. - smoothstep(.1, 1., r)) * mix(.4, .6, uNight));
-  } else o = vec4(mix(mix(live, pale, .35 * uNight), pale, .4 * smoothstep(.05, .0, abs(vL.x))) * vLight, vA * .95);
+    o = vec4(pale, vA * (1. - smoothstep(.1, 1., r)) * .6);
+  } else o = vec4(mix(mix(live, pale, .35), pale, .4 * smoothstep(.05, .0, abs(vL.x))) * vLight, vA * .95);
 }`;
   const HERO_V = COMMON + `
 layout(location=0) in vec4 aV;
-uniform vec3 uHead, uBase, uBend; uniform vec2 uTilt; uniform float uR, uSpin; uniform vec4 uGrow, uSel;
-out vec4 vL; out vec3 vN, vA, vS; flat out int vK;
+uniform vec3 uHead, uBase, uBend; uniform vec2 uTilt; uniform float uR, uSpin; out vec4 vL; out vec3 vN, vA, vS; flat out int vK;
 void main() {
   vL = aV; vec3 p; vK = int(aV.z);
   if (aV.z < 0.) {
     float s = aV.y, i = 1. - s;
     p = i * i * uBase + 2. * i * s * uBend + s * s * uHead;
     vec3 t = normalize(2. * i * (uBend - uBase) + 2. * s * (uHead - uBend));
-    p += vec3(t.y, -t.x, 0.) * aV.x * uR * mix(.062, .04, s) + vec3(0., 0., .5 * uR * smoothstep(.2, .9, s)); // tucked behind the leaves
+    p += vec3(t.y, -t.x, 0.) * aV.x * uR * mix(.062, .034, s);
+    float back = 1. + .5 * uR * smoothstep(.2, .9, s) / p.z; // tucked behind the leaves, without moving on screen
+    p = vec3(p.x * back, CAM + (p.y - CAM) * back, p.z * back);
     vN = vec3(0., 0., -1.); vA = t; vS = vec3(t.y, -t.x, 0.);
   } else {
-    float a = aV.z * 1.5707963 + uSpin, l = aV.y, x = aV.x, g = uGrow[vK];
+    float a = aV.z * 1.5707963 + uSpin, l = aV.y, x = aV.x;
     vec3 N = normalize(vec3(uTilt, -1.)), U = normalize(vec3(1., 0., uTilt.x)), V = normalize(vec3(0., 1., uTilt.y));
     vec3 A = cos(a) * V + sin(a) * U, S = cos(a) * U - sin(a) * V;
     float flut = sin(uT * 2.3 + aV.z * 1.9) * .045 + sin(uT * 7.1 + aV.z * 3.) * .012;
     float lift = .34 * sqrt(x * x + .002) - .3 * x * x + (.16 + flut) * l - .26 * l * l + aV.z * .004;
-    p = uHead + uR * g * (A * (l + .045) + S * x + N * lift);
+    p = uHead + uR * .97 * (A * (l - .012) + S * x + N * lift);
     vN = N; vA = A; vS = S;
   }
   gl_Position = project(p);
 }`;
   const HERO_F = COMMON + `
 in vec4 vL; in vec3 vN, vA, vS; flat in int vK;
-uniform vec4 uGrow, uSel; out vec4 o;
+uniform vec4 uSel; out vec4 o;
 void main() {
   vec3 sun = normalize(vec3(.6, .75, -.55)), eye = vec3(0., 0., -1.), c, n;
   if (vL.z < 0.) {
@@ -230,9 +219,89 @@ void main() {
   c *= .5 + .72 * diff + .16 * l;
   float vein = smoothstep(.017, .004, ax) * smoothstep(.92, .5, l) + .16 * smoothstep(.75, 1., ribs) * smoothstep(1., .6, vL.w);
   c = mix(c, pale, vein * mix(.35, .6, on));
-  c += rim * (spec * mix(.12, .4, on) + smoothstep(.9, 1., vL.w) * mix(.22, .3, on) * uNight);
-  c *= mix(.55, 1., smoothstep(.0, .3, l));
+  c += rim * (spec * mix(.12, .4, on) + smoothstep(.9, 1., vL.w) * mix(.22, .3, on));
+  c = mix(live * .62, c, smoothstep(.0, .22, l)); // every leaf runs into the stem's green
   o = vec4(c, 1.);
+}`;
+
+  // gusts made visible: thin streaks that ride the wind, some curling into a loop
+  const AIR_V = COMMON + `
+layout(location=0) in vec2 aV; // along the streak, side
+uniform vec2 uRes; uniform float uAir, uPx; out float vA, vS;
+vec4 h4(float n) { return fract(sin(vec4(n, n + 1.3, n + 2.7, n + 4.1) * vec4(127.1, 311.7, 74.7, 269.5)) * 43758.5453); }
+vec4 r, r2;
+vec2 path(float q) {
+  float turn = 6.2832 * smoothstep(-.075, .075, q - .3 - .45 * r2.x), size = r2.y > .45 ? .05 + .07 * r2.z : 0.;
+  vec2 p = vec2(-1.25 + 2.5 * q, uShift + .1 + r.y * .95 + .07 * sin(q * 5. + r.z * 6.3) + .025 * sin(q * 13. + r.w * 6.3));
+  return p + size * vec2(sin(turn) / uAsp, 1. - cos(turn));
+}
+void main() {
+  float id = float(gl_InstanceID), run = uAir * (.3 + .25 * fract(id * .618)) + fract(id * .381);
+  float lap = floor(run); r = h4(id * 3.1 + lap * 7.7); r2 = h4(id * 5.3 + lap * 2.9 + 11.);
+  float q = fract(run) * 1.4 - aV.x * (.22 + .2 * r.x);
+  vec2 p = path(q), t = normalize((path(q + .002) - p) * vec2(uAsp, 1.));
+  vA = smoothstep(0., .12, q) * smoothstep(1., .85, q) * pow(max(sin(3.1416 * aV.x), 0.), 1.4) * (.45 + .55 * r.w); vS = aV.y;
+  p += vec2(-t.y / uAsp, t.x) * aV.y * (1.1 + 1.5 * r2.w) * uPx * 2. / uRes.y;
+  float d = r.x < .45 ? 5. : 12.; // some pass in front of the big clover, some behind
+  gl_Position = vec4(p, (F0 + N0) / (F0 - N0) - 2. * F0 * N0 / (F0 - N0) / d, 1.);
+}`;
+  const AIR_F = COMMON + `
+in float vA, vS; uniform float uBlow; out vec4 o;
+void main() { o = vec4(pale, vA * uBlow * .5 * (1. - vS * vS)); }`;
+  // a seven-spot ladybug, shaded as a small glossy dome in the same light as the clover
+  const BUG_V = COMMON + `
+uniform vec2 uAt, uRes; uniform float uSize, uTurn; out vec2 q;
+void main() {
+  q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 3.8 - 1.9;
+  float c = cos(uTurn), s = sin(uTurn);
+  gl_Position = vec4(uAt + vec2(q.x * c + q.y * s, q.y * c - q.x * s) * uSize * vec2(1. / uAsp, 1.), 0., 1.);
+}`;
+  const BUG_F = COMMON + `
+in vec2 q; uniform float uTurn, uWalk, uOpen, uAlpha; out vec4 o;
+float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
+vec4 col = vec4(0.);
+void over(vec3 c, float a) { col = vec4(c * a + col.rgb * (1. - a), a + col.a * (1. - a)); }
+void main() {
+  float px = fwidth(q.x) * .8, c = cos(uTurn), s = sin(uTurn), side = q.x < 0. ? -1. : 1.;
+  vec2 m = vec2(abs(q.x), q.y);
+  vec3 sun = normalize(vec3(.6, .75, .75)); sun.xy = vec2(sun.x * c - sun.y * s, sun.x * s + sun.y * c); // turned into the bug's own frame
+  vec3 dark = vec3(.022, .02, .022);
+  vec2 sh = q + sun.xy * .3;
+  over(vec3(0., .03, .02), .55 * smoothstep(1.25, .45, length((sh - vec2(0., -.02)) / vec2(.9, 1.05))) * (1. - uOpen));
+  for (int i = 0; i < 3; i++) { // legs, tripod gait
+    float f = float(i), step = sin(uT * 17. + (f + (side > 0. ? 1. : 0.)) * 3.1416) * .11 * uWalk;
+    vec2 hip = vec2(.5, .42 - f * .42), knee = vec2(.93, .58 - f * .6 + step), foot = vec2(1.13, .56 - f * .78 + step * 1.6);
+    float leg = min(seg(m, hip, knee) - .045, seg(m, knee, foot) - .026);
+    over(dark + .03, smoothstep(px, -px, leg));
+  }
+  over(dark + .03, smoothstep(px, -px, min(seg(m, vec2(.12, 1.02), vec2(.27, 1.22)) - .02, length(m - vec2(.28, 1.24)) - .04)));
+  if (uOpen > .01) over(vec3(.75, .85, .8), .3 * uOpen * smoothstep(1., .9, length((m - vec2(.75, -.45)) / vec2(.5, .95)))); // flight wings
+  float hd = length((q - vec2(0., .88)) / vec2(.33, .24)); // head
+  over(dark + .16 * pow(max(1. - hd, 0.), .5) * max(dot(normalize(vec3(q - vec2(0., .88), .25)), sun), 0.), smoothstep(1. + px * 3., 1. - px * 3., hd));
+  vec2 e = (q - vec2(0., .62)) / vec2(.56, .31); // the black collar with its two pale marks
+  float er = length(e); vec3 en = normalize(vec3(e, sqrt(max(1. - er * er, 0.)) + .15));
+  vec3 cc = mix(dark, vec3(.86, .84, .74), smoothstep(.15, .11, length((m - vec2(.36, .67)) / vec2(1., 1.25))));
+  over(cc * (.35 + .8 * max(dot(en, sun), 0.)) + .3 * pow(max(dot(en, normalize(sun + vec3(0., 0., 1.))), 0.), 40.), smoothstep(1. + px * 2., 1. - px * 2., er));
+  // the two wing cases, hinged at the shoulders
+  float a = uOpen * .95, ca = cos(a), sa = sin(a);
+  vec2 w = m - vec2(.12, .55); w = vec2(w.x * ca + w.y * sa, w.y * ca - w.x * sa) + vec2(.12, .55);
+  vec2 b = (w - vec2(0., -.13)) / vec2(.8, .88);
+  float br = length(b);
+  if (w.x > -.01 && br < 1.1) {
+    float z = sqrt(max(1. - br * br, 0.));
+    vec3 n = normalize(vec3(b.x * side, b.y, z * 1.05 + .05));
+    float diff = max(dot(n, sun), 0.), spec = pow(max(dot(n, normalize(sun + vec3(0., 0., 1.))), 0.), 70.), rimL = pow(1. - n.z, 3.);
+    vec3 k = mix(vec3(.4, .018, .012), vec3(.8, .09, .025), z);
+    vec2 sp = b; // spots sit on the dome, so they flatten toward its edge
+    float d = min(length((sp - vec2(0., .62)) / vec2(1., .85)) - .17, length((sp - vec2(.45, .28)) / vec2(.92, 1.)) - .19);
+    d = min(d, min(length((sp - vec2(.68, -.24)) / vec2(.72, 1.)) - .19, length((sp - vec2(.32, -.5)) / vec2(.95, .85)) - .185));
+    k = mix(k, dark, smoothstep(.02 + px, -.02 - px, d));
+    k = mix(k, dark, .85 * smoothstep(.022 + px, .0, w.x)); // the seam
+    vec3 lit2 = k * (.2 + 1.05 * diff) + vec3(1., .95, .88) * spec * .75 + fog * rimL * .35;
+    lit2 *= mix(1., .45, smoothstep(.8, 1., br));
+    over(lit2, smoothstep(1. + px, 1. - px * 1.5, br));
+  }
+  o = col * uAlpha;
 }`;
 
   /* ---- plumbing ------------------------------------------------------------ */
@@ -402,9 +471,9 @@ void main() {
   let P, M, vao, noise, flyBuf, nearN = 0, farN = 0, quality = 1;
   const rand = Math.random;
   function plant() { // sown for the current shape of the window: near clovers detailed, far ones simple
-    const room = clamp(asp, 0.5, 2.2) / 1.6, thick = quality < 0.75 ? 0.65 : 1;
-    nearN = Math.round(2100 * room * thick);
-    farN = Math.round(9500 * room * thick);
+    const room = clamp(asp, 0.5, 2.2) / 1.6;
+    nearN = Math.round(2100 * room);
+    farN = Math.round(9500 * room);
     const sow = (n, from, to, bias) => {
       const rows = Array.from({ length: n }, () => from + (to - from) * rand() ** bias).sort((a, b) => a - b); // nearest first
       const v = new Float32Array(n * 8);
@@ -426,7 +495,7 @@ void main() {
   function build() {
     P = {
       sky: program(SKY_V, SKY_F), ground: program(GROUND_V, GROUND_F), field: program(FIELD_V, FIELD_F),
-      hero: program(HERO_V, HERO_F), fly: program(FLY_V, FLY_F),
+      hero: program(HERO_V, HERO_F), fly: program(FLY_V, FLY_F), air: program(AIR_V, AIR_F), bug: program(BUG_V, BUG_F),
     };
     const g = [];
     const gx = 40, gy = 48;
@@ -434,17 +503,19 @@ void main() {
       const a = (i / gx) * 2 - 1, b = ((i + 1) / gx) * 2 - 1, c = j / gy, d = (j + 1) / gy;
       g.push(a, c, b, c, b, d, a, c, b, d, a, d);
     }
-    const one = [];
+    const one = [], strip = [];
+    for (let i = 0; i <= 90; i++) strip.push(i / 90, -1, i / 90, 1);
     leaf(one, 0, [5, 3, 2], 1);
     M = {
       near: mesh([5, 3, 2], 1, 7), far: mesh([2, 2, 1], 1, 3), hero: mesh([18, 12, 8], 7, 28),
       ground: { buf: buffer(new Float32Array(g)), n: g.length / 2 }, fly: { buf: buffer(new Float32Array(one)), n: one.length / 4 },
+      air: { buf: buffer(new Float32Array(strip)), n: strip.length / 2 },
     };
     vao = {};
     for (const name of Object.keys(M)) {
       vao[name] = gl.createVertexArray();
       gl.bindVertexArray(vao[name]);
-      attr(0, M[name].buf, name === 'ground' ? 2 : 4, 0, 0, 0);
+      attr(0, M[name].buf, name === 'ground' || name === 'air' ? 2 : 4, 0, 0, 0);
     }
     const f = new Float32Array(170 * 8);
     for (let i = 0; i < 170; i++) f.set([rand(), rand(), rand(), rand(), rand(), rand(), rand(), 0.07 + rand() * 0.09], i * 8);
@@ -492,7 +563,7 @@ void main() {
 
   /* ---- the big clover follows the page's leaf picker --------------------------- */
   const inputs = [...box.querySelectorAll('input')], labels = [...box.querySelectorAll('label')];
-  const grow = [0, 0, 0, 0], sel = [0, 0, 0, 0], kick = [0, 0, 0, 0];
+  const sel = inputs.map(i => (i.checked ? 1 : 0));
   let hover = -1;
   labels.forEach((l, i) => {
     l.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = i; wake(); } });
@@ -500,33 +571,21 @@ void main() {
   });
 
   /* ---- draw ---------------------------------------------------------------------- */
-  let time = 40 + rand() * 400, born = 0, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6;
+  let time = 40 + rand() * 400, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6, air = rand() * 50, breeze = 0;
   function setUp(p) {
     gl.useProgram(p.p);
     gl.uniform1f(p.u('uAsp'), asp);
     gl.uniform1f(p.u('uShift'), shift);
     gl.uniform1f(p.u('uT'), time);
-    gl.uniform1f(p.u('uNight'), night);
     gl.uniform1i(p.u('uNoise'), 0);
     gl.uniform1i(p.u('uPush'), 1);
     gl.uniform2f(p.u('uRes'), canvas.width, canvas.height);
-    gl.uniform1f(p.u('uFade'), wide ? 0.13 : 0.1);
-    for (const k of KEYS) {
-      const at = p.u(k);
-      if (at) gl.uniform3f(at, ...NIGHT[k].map((v, i) => DAY[k][i] + (v - DAY[k][i]) * night));
-    }
+    for (const k in COLOURS) if (p.u(k)) gl.uniform3f(p.u(k), ...COLOURS[k]);
   }
   function draw(dt) {
     const calm = still.matches, ease = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
-    night = ease(night, isDark() ? 1 : 0, 5);
-    born += dt;
-    for (let i = 0; i < 4; i++) {
-      const on = inputs[i].checked;
-      sel[i] = ease(sel[i], i === 0 ? 1 : on ? 0.8 : hover === i ? 0.3 : 0, 9);
-      const want = calm || born > 0.25 + i * 0.13 ? (i === 0 ? 1 : 0.86) + (on ? 0.07 : 0) + (hover === i ? 0.05 : 0) : 0;
-      if (calm) grow[i] = want;
-      else { kick[i] += ((want - grow[i]) * 120 - kick[i] * 13) * dt; grow[i] += kick[i] * dt; } // springs open
-    }
+    // the picked leaf lights up; none of them changes size
+    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], inputs[i].checked ? 1 : hover === i ? 0.45 : i === 0 ? 0.2 : 0, 9);
 
     // the stem springs in the same wind as the field
     const u = (hero.x / W) * 2 - 1;
@@ -542,6 +601,9 @@ void main() {
       && Math.hypot((pointer.x - u) * W, (pointer.y - 1 + (2 * hero.y) / H) * H) / 2 < 62 * hero.unit);
     const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL, HERO) + Math.min(Math.abs(shove) * 5, 7);
     whirlV = ease(whirlV, held ? 0 : blow, held ? 7 : blow > whirlV ? 2.6 : 0.9);
+    const strong = smooth(1.4, 4.6, blow);
+    breeze = calm ? 0 : ease(breeze, strong, strong > breeze ? 2.4 : 0.8);
+    air += dt * (0.25 + 1.1 * breeze);
     whirl = calm ? 0 : (whirl + whirlV * dt) % TAU;
     const px = pointer.on ? (pointer.x - u) * 0.5 : 0, py = pointer.on ? pointer.y * 0.25 : 0;
     tiltX = ease(tiltX, clamp(px, -0.4, 0.4) + sway * 0.12, 4);
@@ -578,7 +640,6 @@ void main() {
     gl.uniform2f(P.hero.u('uTilt'), tiltX, tiltY);
     gl.uniform1f(P.hero.u('uR'), 49.5 * hero.unit * world);
     gl.uniform1f(P.hero.u('uSpin'), rad + whirl + ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180);
-    gl.uniform4f(P.hero.u('uGrow'), ...grow.map(v => Math.max(v, 0.001)));
     gl.uniform4f(P.hero.u('uSel'), ...sel);
     gl.bindVertexArray(vao.hero);
     gl.drawArrays(gl.TRIANGLES, 0, M.hero.n);
@@ -609,8 +670,43 @@ void main() {
     gl.uniform1f(P.fly.u('uPoint'), 0);
     gl.bindVertexArray(vao.fly);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, M.fly.n, wide ? 34 : 14);
+    if (breeze > 0.01) {
+      setUp(P.air);
+      gl.uniform1f(P.air.u('uAir'), air);
+      gl.uniform1f(P.air.u('uBlow'), breeze);
+      gl.uniform1f(P.air.u('uPx'), canvas.width / W);
+      gl.bindVertexArray(vao.air);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, M.air.n, wide ? 18 : 9);
+    }
+    ladybug(dx, turn);
     gl.depthMask(true);
     gl.bindVertexArray(null);
+  }
+
+  // site.js walks a small element over the clover; this draws a ladybug wherever it is
+  let bug = null, bugStyle = null;
+  function ladybug(dx, turn) {
+    if (!bug || !bug.isConnected) { bug = box.querySelector('.bug'); bugStyle = bug && getComputedStyle(bug); }
+    const alpha = bug ? +bugStyle.opacity : 0;
+    if (alpha < 0.01) return;
+    const [x, y = 0] = bugStyle.translate.split(' ').map(parseFloat);
+    const spin = turn * Math.PI / 180 + whirl + ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180;
+    const bx = x - 60 * hero.unit, by = y - 54 * hero.unit, c = Math.cos(spin), s = Math.sin(spin);
+    const flying = bug.classList.contains('fly');
+    const px = hero.x + dx + bx * c - by * s, py = hero.y + Math.abs(dx) * 0.12 + bx * s + by * c;
+    const p = P.bug;
+    setUp(p);
+    gl.disable(gl.DEPTH_TEST);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(p.u('uAt'), (px / W) * 2 - 1, 1 - (2 * py) / H);
+    gl.uniform1f(p.u('uSize'), (2 * 4.4 * hero.unit * (parseFloat(bugStyle.scale) || 1) * (flying ? 1 : 1.6 - 0.6 * alpha)) / H);
+    gl.uniform1f(p.u('uTurn'), spin + ((parseFloat(bugStyle.rotate) || 0) * Math.PI) / 180);
+    gl.uniform1f(p.u('uWalk'), bug.classList.contains('walking') ? 1 : 0);
+    gl.uniform1f(p.u('uOpen'), flying ? 1 : smooth(1, 0.6, alpha));
+    gl.uniform1f(p.u('uAlpha'), alpha);
+    gl.bindVertexArray(vao.dots);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.DEPTH_TEST);
   }
 
   /* ---- run only while it can be seen ----------------------------------------------- */
@@ -621,16 +717,17 @@ void main() {
     const gap = last ? now - last : 16, dt = clamp(gap / 1000, 0.001, 1 / 30);
     last = now;
     if (!still.matches) { time += dt; springs(dt); }
-    draw(dt);
-    // a device that can't keep up gets fewer pixels, then fewer clovers
+    // A device that can't keep up gets fewer pixels. This comes before drawing: resizing empties the
+    // canvas, and an empty canvas on screen is a dark blink.
     if (gap < 250 && ++frames > 30) {
       slow += gap;
       if (frames === 90) {
-        if (slow / 60 > 23 && quality > 0.5) { quality *= 0.8; sown = 0; fit(); }
+        if (slow / 60 > 23 && quality > 0.6) { quality *= 0.8; fit(); }
         slow = 0;
         frames = 0;
       }
     }
+    draw(dt);
     if (!still.matches) wake();
   }
   function wake() {
@@ -650,7 +747,7 @@ void main() {
   const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
 
   function start() {
-    try { build(); fit(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); return; }
+    try { build(); fit(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); root.classList.add('scene-off'); return; }
     document.body.prepend(canvas);
     root.classList.add('scene-on');
     fit();
@@ -667,13 +764,12 @@ void main() {
     document.addEventListener('visibilitychange', () => { rest(); wake(); });
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) rest(); wake(); }).observe(canvas);
     new ResizeObserver(() => { fit(); draw(0.001); wake(); }).observe(stage);
-    new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    for (const q of [darkQuery, still]) q.addEventListener('change', wake);
+    still.addEventListener('change', wake);
     box.addEventListener('change', wake);
     canvas.addEventListener('webglcontextlost', () => { // back to the flat clover
       dead = true;
       rest();
-      root.classList.remove('scene-on');
+      root.classList.replace('scene-on', 'scene-off');
       box.style.translate = box.style.rotate = '';
       canvas.remove();
     });
