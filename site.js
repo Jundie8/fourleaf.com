@@ -209,16 +209,17 @@
       set(angle + velocity);
       frame = Math.abs(velocity) > 0.05 ? requestAnimationFrame(coast) : 0;
     }
-    // The leaf under a press, or the nearest one when it lands in a gap between them.
+    // The leaf under a press. The clover field knows how the flower is drawn right now; the flat one goes by the nearest leaf.
     let pressed = null;
+    const inputs = $$('input', box);
     const leafAt = e => {
       if (e.target.closest('.bug')) return null;
-      const own = e.target.closest('label');
-      if (own) return own.querySelector('input');
+      const i = box.leafAt?.(e.clientX, e.clientY);
+      if (i !== undefined) return inputs[i] || null;
       let best = null, near = (32 * box.clientWidth) / 120;
-      for (const label of $$('label', box)) {
-        const c = $('.leaf', label).getBoundingClientRect(), d = Math.hypot(e.clientX - c.left - c.width / 2, e.clientY - c.top - c.height / 2);
-        if (d < near) { near = d; best = label.querySelector('input'); }
+      for (const input of inputs) {
+        const c = $('.leaf', input.parentElement).getBoundingClientRect(), d = Math.hypot(e.clientX - c.left - c.width / 2, e.clientY - c.top - c.height / 2);
+        if (d < near) { near = d; best = input; }
       }
       return best;
     };
@@ -234,7 +235,7 @@
     });
     box.addEventListener('pointermove', e => {
       if (!down || e.pointerId !== down.id) return;
-      if (!moved && (Math.abs(e.clientX - down.x) < 12 || (e.pointerType === 'mouse' && performance.now() - down.t < 180))) return; // a tap or a click is not a drag
+      if (!moved && (Math.abs(e.clientX - down.x) < (e.pointerType === 'mouse' ? 18 : 6) || (e.pointerType === 'mouse' && performance.now() - down.t < 180))) return; // a tap or a click is not a drag
       if (!moved) { moved = true; box.setPointerCapture(e.pointerId); box.classList.add('spinning'); }
       const dx = e.clientX - lastX;
       const now = performance.now();
@@ -260,7 +261,7 @@
       e.stopPropagation();
       moved = false;
       pressed = null;
-      if (leaf) { leaf.focus({ preventScroll: true }); leaf.click(); }
+      if (leaf) { leaf.focus({ preventScroll: true, focusVisible: false }); leaf.click(); }
     }, true);
   }
 

@@ -651,6 +651,7 @@ void main() {
 
   /* ---- where the big clover stands ------------------------------------------- */
   const hero = { x: 0, y: 0, unit: 1 }; // its middle and scale right now, in canvas pixels
+  let slipX = 0, slipY = 0, nudged = false; // how far the page's own clover has moved since fit(), when a card of another height comes in
   let target = null, from = null, glide = 1, homeX = 0, pan = 0;
   let wide = true, sown = 0;
   function place(page) {
@@ -664,18 +665,20 @@ void main() {
     const x = page === 'away' ? -W * 0.4 - reach : Math.min(margin / 2, margin - reach - 20);
     return { unit, x: page === 'right' ? W - x : x, y: H * 0.5, shift: 1 - 2 * (wide ? 0.74 : 0.8) };
   }
+  function seat() { // where the page has the clover's middle, free of the sway we add below
+    let x = 0, y = 0;
+    for (let el = box; el; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+    const unit = box.offsetWidth / 120;
+    return { x: x + 60 * unit, y: y + 54 * unit, unit };
+  }
   function fit() {
     wide = matchMedia('(min-width: 56rem)').matches;
     W = root.clientWidth;
     if (HOME) {
       H = Math.round(stage.getBoundingClientRect().bottom + scrollY);
       canvas.style.height = H + 'px';
-      // layout position, free of the sway we add below
-      let x = 0, y = 0;
-      for (let el = box; el; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
-      const unit = box.offsetWidth / 120;
-      x += 60 * unit;
-      y += 54 * unit;
+      const { x, y, unit } = seat();
+      slipX = slipY = 0;
       target = { unit, x, y, shift: 1 - (2 * (wide ? Math.max(0.64 * H, y + 56 * unit) : y + 68 * unit)) / H };
       homeX = x;
     } else {
@@ -721,39 +724,73 @@ void main() {
   }
 
   /* ---- the big clover follows the page's leaf picker --------------------------- */
-  const inputs = HOME ? [...box.querySelectorAll('input')] : [], labels = HOME ? [...box.querySelectorAll('label')] : [];
+  const inputs = HOME ? [...box.querySelectorAll('input')] : [];
   const lit = i => (HOME ? inputs[i].checked : i === 0);
   const sel = [0, 1, 2, 3].map(i => (lit(i) ? 1 : 0));
   const spun = () => (HOME ? ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180 : 0);
+  // Which leaf is under a point, in canvas pixels, as drawn just now: the flower is cut in four from its live
+  // middle, so the notches and the gaps between leaves count too. The page's click handler asks the same question,
+  // so the leaf that lights up under the mouse is always the one a click picks.
+  const crown = { x: 0, y: 0, turn: 0 };
   let hover = -1;
-  labels.forEach((l, i) => {
-    l.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = i; wake(); } });
-    l.addEventListener('pointerleave', () => { if (hover === i) hover = -1; wake(); });
-  });
+  const leafAt = (x, y) => {
+    const a = x - crown.x, b = y - crown.y, far = Math.hypot(a, b) / hero.unit;
+    return far > 54 || far < 2 ? -1 : (((Math.round((Math.atan2(a, -b) - crown.turn) / (Math.PI / 2)) % 4) + 4) % 4);
+  };
 
   /* ---- draw ---------------------------------------------------------------------- */
   let time = 40 + Math.random() * 400, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6, air = Math.random() * 50, breeze = 0;
   /* The clover's spin, in radians a second (clockwise is positive). It has weight: the cursor drags it round
      with a limited grip, so a quick change of direction has to stop it before it swings back. Let go and it
      coasts; then the wind, always from the left, turns it clockwise again. */
-  let stirred = 0, stirring = 0, wound = 0, idle = 9, hand = 0; // hand: 1 while it answers to you, 0 to the wind
-  function stir(x, y) { // how far round the middle has the pointer just gone?
-    const at = (px, py) => [((px + 1) / 2) * W - hero.x, ((1 - py) / 2) * H - hero.y];
-    const [ax, ay] = at(pointer.x, pointer.y), [bx, by] = at(x, y), a = Math.hypot(ax, ay) / hero.unit, b = Math.hypot(bx, by) / hero.unit;
-    if (Math.max(a, b) < 66 && Math.min(a, b) > 5) stirred += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+  let stirred = 0, stirring = 0, idle = 9, hand = 0; // hand: 1 while it answers to you, 0 to the wind
+  /* Spinning it has to be meant, and nobody draws neat circles round the exact middle. So two things are added up:
+     how far the pointer has gone round the middle, and how far its own path has curled (a circle anywhere on or
+     near the clover). Most of a full circle of either takes hold. Going back unwinds it, a pause or a click
+     forgets it, so hopping from leaf to leaf never gets there. */
+  let round = 0, curl = 0, grip = 0, moving = false, mark = null;
+  const HOLD = 3.9;
+  const gather = (sum, by) => (sum * by < 0 ? sum * Math.exp(-3 * Math.abs(by)) : sum) + by;
+  function letGo() { round = curl = grip = 0; mark = null; }
+  function stir(x, y) {
+    const at = (px, py) => [(((px + 1) / 2) * W - crown.x) / hero.unit, (((1 - py) / 2) * H - crown.y) / hero.unit];
+    const [ax, ay] = at(pointer.x, pointer.y), [bx, by] = at(x, y), a = Math.hypot(ax, ay), b = Math.hypot(bx, by);
+    if (Math.max(a, b) > 115) { mark = null; return; }
+    moving = true;
+    const swept = Math.min(a, b) > 5 ? Math.atan2(ax * by - ay * bx, ax * bx + ay * by) : 0;
+    let bent = 0;
+    if (!mark) mark = { x: ax, y: ay, way: null };
+    if (Math.hypot(bx - mark.x, by - mark.y) > 5) {
+      const way = Math.atan2(by - mark.y, bx - mark.x);
+      if (mark.way !== null) bent = Math.atan2(Math.sin(way - mark.way), Math.cos(way - mark.way));
+      if (Math.abs(bent) > 2) bent = curl = 0; // straight back the way it came
+      mark = { x: bx, y: by, way };
+    }
+    if (grip > HOLD) { round *= Math.exp(-Math.abs(swept) / 4); curl *= Math.exp(-Math.abs(bent) / 4); } // only the latest turn matters
+    round = gather(round, swept);
+    curl = gather(curl, bent);
+    stirred += Math.abs(round) >= 0.6 * Math.abs(curl) || (HOME && box.classList.contains('spinning')) ? swept : bent;
   }
   function spinClover(held, blow, dt) {
     const grab = HOME && box.classList.contains('spinning'), before = whirlV;
-    // Spinning it has to be meant. Turns round the middle add up, back and forth cancels out, and a pause
-    // forgets them: hopping between leaves never gets there, going right round and carrying on does.
-    if (grab) { wound = 11; idle = 0; } // dragging it is as clear as it gets, and it coasts when let go
-    else if (stirred) {
-      wound = hand > 0.3 ? Math.sign(wound) * Math.min(11, Math.abs(wound) + Math.abs(stirred) * 0.5) : wound + stirred;
-      idle = 0;
-    } else if ((idle += dt) > (hand > 0.3 ? 0.7 : 0.25)) wound *= Math.exp(-dt * (hand > 0.3 ? 0.45 : 4));
+    if (stirred || (moving && grip <= HOLD)) idle = 0;
+    else idle += dt;
+    moving = false;
+    if (grab) grip = 7.2; // dragging it is as clear as it gets, and it coasts when let go
+    else if (grip > HOLD) {
+      grip = idle > 0.7 ? grip * Math.exp(-dt * 0.45) : Math.min(7.2, grip + Math.abs(stirred) * 0.5);
+      if (grip <= HOLD) round = curl = 0;
+    } else {
+      grip *= Math.exp(-dt * 0.9);
+      if (idle > 0.35) { round *= Math.exp(-dt * 4); curl *= Math.exp(-dt * 4); }
+      const sum = Math.max(Math.abs(round), Math.abs(curl));
+      if (sum > HOLD) grip = sum;
+    }
+    const meant = grip > HOLD ? grip : Math.max(grip, Math.abs(round), Math.abs(curl));
+    if (meant > 1 && idle < 0.6) held = true; // no wind against a circle that has begun
     stirring += (clamp(stirred / dt, -30, 30) - stirring) * (1 - Math.exp(-dt * 20));
     stirred = 0;
-    hand = grab ? 1 : smooth(6, 8, Math.abs(wound));
+    hand = grab ? 1 : smooth(3.3, 5.2, meant);
     const hint = clamp(stirring * 0.08, -0.9, 0.9); // until then it only gives a little, to show that it turns
     let push = 0;
     if (idle < 0.09 || grab) push = clamp((stirring - whirlV) * (grab ? 13 : 8), -120, 120) * hand;
@@ -778,7 +815,9 @@ void main() {
     if (glide < 1) { glide = Math.min(1, glide + dt / 1.7); aim(); }
     const calm = still.matches, ease = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
     // the picked leaf lights up; none of them changes size
-    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], lit(i) ? 1 : hover === i && hand < 0.3 ? 0.45 : i === 0 ? 0.2 : 0, 9);
+    const under = HOME && pointer.on && pointer.mouse && hand < 0.3 ? leafAt(((pointer.x + 1) / 2) * W, ((1 - pointer.y) / 2) * H) : -1;
+    if (under !== hover) { hover = under; box.style.cursor = hover < 0 ? '' : 'pointer'; }
+    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], lit(i) ? 1 : hover === i ? 0.45 : i === 0 ? 0.2 : 0, 9);
 
     // the stem springs in the same wind as the field
     const u = (hero.x / W) * 2 - 1;
@@ -803,8 +842,10 @@ void main() {
     tiltX = ease(tiltX, clamp(px, -0.4, 0.4) + sway * 0.12, 4);
     tiltY = ease(tiltY, clamp(py, -0.25, 0.25), 4);
     const dx = clamp(sway, -4, 4) * 7 * hero.unit * 0.5, turn = clamp(sway, -4, 4) * 2.4;
+    Object.assign(crown, { x: hero.x + dx, y: hero.y + Math.abs(dx) * 0.12, turn: (turn * Math.PI) / 180 + whirl + spun() });
     if (HOME) { // the real buttons ride along
-      box.style.translate = `${(hero.x - target.x + dx).toFixed(2)}px ${(hero.y - target.y + Math.abs(dx) * 0.12).toFixed(2)}px`;
+      if (nudged) { const at = seat(); slipX = at.x - target.x; slipY = at.y - target.y; nudged = false; }
+      box.style.translate = `${(hero.x - target.x - slipX + dx).toFixed(2)}px ${(hero.y - target.y - slipY + Math.abs(dx) * 0.12).toFixed(2)}px`;
       box.style.rotate = (turn + (whirl * 180) / Math.PI).toFixed(2) + 'deg';
     }
 
@@ -983,7 +1024,7 @@ void main() {
     }
     Object.assign(pointer, { x, y, t: now, on: true, mouse: e.pointerType === 'mouse' });
   }
-  const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
+  const leave = () => { pointer.on = false; mark = null; pointer.vx = pointer.vy = 0; };
 
   function start() {
     const going = recall();
@@ -996,7 +1037,7 @@ void main() {
     addEventListener('pointermove', track, { passive: true });
     addEventListener('pointerdown', e => {
       track(e);
-      wound = 0; // a press picks a leaf, so it settles
+      letGo(); // a press picks a leaf, so it settles
       if (still.matches || pointer.y < -1 || e.target.closest('a, button, input, label, summary, .card, .panel')) return;
       rings.push({ x: pointer.x, y: pointer.y, age: 0 });
       if (rings.length > 4) rings.shift();
@@ -1010,7 +1051,10 @@ void main() {
     still.addEventListener('change', wake);
     addEventListener('pagehide', remember);
     addEventListener('pageshow', e => { if (e.persisted && recall()) { rest(); aim(); wake(); } }); // back button
-    if (HOME) box.addEventListener('change', wake);
+    if (HOME) {
+      box.addEventListener('change', () => { nudged = true; wake(); });
+      box.leafAt = (x, y) => (dead ? undefined : leafAt(x, y + scrollY)); // for the click handler in site.js
+    }
     canvas.addEventListener('webglcontextlost', () => { // back to the flat clover
       dead = true;
       rest();
