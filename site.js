@@ -209,10 +209,25 @@
       set(angle + velocity);
       frame = Math.abs(velocity) > 0.05 ? requestAnimationFrame(coast) : 0;
     }
+    // The leaf under a press. The clover field knows how the flower is drawn right now; the flat one goes by the nearest leaf.
+    let pressed = null;
+    const inputs = $$('input', box);
+    const leafAt = e => {
+      if (e.target.closest('.bug')) return null;
+      const i = box.leafAt?.(e.clientX, e.clientY);
+      if (i !== undefined) return inputs[i] || null;
+      let best = null, near = (32 * box.clientWidth) / 120;
+      for (const input of inputs) {
+        const c = $('.leaf', input.parentElement).getBoundingClientRect(), d = Math.hypot(e.clientX - c.left - c.width / 2, e.clientY - c.top - c.height / 2);
+        if (d < near) { near = d; best = input; }
+      }
+      return best;
+    };
     box.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pressed = leafAt(e);
       cancelAnimationFrame(frame);
-      down = { x: e.clientX, id: e.pointerId };
+      down = { x: e.clientX, id: e.pointerId, t: performance.now() };
       moved = false;
       lastX = e.clientX;
       lastT = performance.now();
@@ -220,7 +235,7 @@
     });
     box.addEventListener('pointermove', e => {
       if (!down || e.pointerId !== down.id) return;
-      if (!moved && Math.abs(e.clientX - down.x) < 6) return; // a tap or a click is not a drag
+      if (!moved && (Math.abs(e.clientX - down.x) < (e.pointerType === 'mouse' ? 18 : 6) || (e.pointerType === 'mouse' && performance.now() - down.t < 180))) return; // a tap or a click is not a drag
       if (!moved) { moved = true; box.setPointerCapture(e.pointerId); box.classList.add('spinning'); }
       const dx = e.clientX - lastX;
       const now = performance.now();
@@ -237,8 +252,17 @@
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
-    // a drag must not also pick the leaf under the finger
-    box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    // A drag must not also pick a leaf. A click picks the one that was pressed, even if it has turned a little since.
+    box.addEventListener('click', e => {
+      if (e.target.matches('input')) return;
+      const leaf = moved ? null : pressed;
+      if (!moved && !leaf) return;
+      e.preventDefault();
+      e.stopPropagation();
+      moved = false;
+      pressed = null;
+      if (leaf) { leaf.focus({ preventScroll: true, focusVisible: false }); leaf.click(); }
+    }, true);
   }
 
   /* ---- a ladybug flies in and wanders the clover; poke it and it flies off --------------- */
@@ -499,5 +523,5 @@
   toTop();
   openFromHash();
 
-  console.log('%c Four Leaf Labs %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
+  console.log('%c Four Leaf Labs %c apps worth finding. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
 })();

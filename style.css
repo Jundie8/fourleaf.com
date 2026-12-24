@@ -243,6 +243,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 .scene-on .stage .clover input:focus-visible + svg .leaf { stroke: var(--text); }
 .scene-on .stage .clover-box { animation: none; transform-origin: 50% 42.2%; }
 .stage .lede { color: var(--text); }
+@media (max-width: 24rem) { .stage .lede br { display: none; } } /* the first sentence needs two lines here anyway */
 .home .site-header nav a { color: var(--text); }
 
 
