@@ -499,5 +499,5 @@
   toTop();
   openFromHash();
 
-  console.log('%c Four Leaf Labs %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
+  console.log('%c Four Leaf Labs %c apps worth finding. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
 })();
