@@ -195,10 +195,13 @@
   }
 
   /* ---- drag the clover to spin it; let go and it coasts ----------------------- */
+  // With the clover field running, field.js does the turning (it has the wind to reckon with);
+  // this still tells a drag from a click.
   function spin(root) {
     if (calm()) return;
     const box = $('.clover-box', root);
     let angle = 0, velocity = 0, down = null, moved = false, frame = 0, lastX = 0, lastT = 0;
+    const field = () => document.documentElement.classList.contains('scene-on');
     const set = a => { angle = a; box.style.setProperty('--spin', a.toFixed(1) + 'deg'); };
 
     function coast() {
@@ -222,7 +225,7 @@
       const dx = e.clientX - lastX;
       const now = performance.now();
       velocity = Math.max(-26, Math.min(26, (dx * 0.8) / Math.max(1, (now - lastT) / 16)));
-      set(angle + dx * 0.8);
+      if (!field()) set(angle + dx * 0.8);
       lastX = e.clientX;
       lastT = now;
     });
@@ -230,7 +233,7 @@
       if (!down || e.pointerId !== down.id) return;
       down = null;
       box.classList.remove('spinning');
-      if (moved && Math.abs(velocity) > 0.3) frame = requestAnimationFrame(coast);
+      if (moved && !field() && Math.abs(velocity) > 0.3) frame = requestAnimationFrame(coast);
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);

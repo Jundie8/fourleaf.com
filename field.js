@@ -712,6 +712,38 @@ void main() {
 
   /* ---- draw ---------------------------------------------------------------------- */
   let time = 40 + Math.random() * 400, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6, air = Math.random() * 50, breeze = 0;
+  /* The clover's spin, in radians a second (clockwise is positive). It has weight: the cursor drags it round
+     with a limited grip, so a quick change of direction has to stop it before it swings back. Let go and it
+     coasts; then the wind, always from the left, turns it clockwise again. */
+  let stirred = 0, stirring = 0, effort = 0, idle = 9, hand = 0, mark = null; // hand: 1 while it answers to you, 0 to the wind
+  function stir(x, y) { // how far round the middle has the pointer just gone?
+    const at = (px, py) => [((px + 1) / 2) * W - hero.x, ((1 - py) / 2) * H - hero.y];
+    const [ax, ay] = at(pointer.x, pointer.y), [bx, by] = at(x, y), a = Math.hypot(ax, ay) / hero.unit, b = Math.hypot(bx, by) / hero.unit;
+    if (Math.max(a, b) > 66) { mark = null; return; }
+    if (Math.min(a, b) > 5) stirred += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+    // Only going round counts as spinning it. A straight line past the middle, on the way to a leaf, never turns.
+    if (!mark) mark = { x: ax, y: ay, way: null };
+    const mx = bx - mark.x, my = by - mark.y;
+    if (Math.hypot(mx, my) < 8) return;
+    const way = Math.atan2(my, mx), bent = mark.way === null ? 0 : Math.abs(Math.atan2(Math.sin(way - mark.way), Math.cos(way - mark.way)));
+    effort = Math.min(3.2, effort + Math.min(bent, 0.7));
+    mark = { x: bx, y: by, way };
+  }
+  function spinClover(held, blow, dt) {
+    const grab = HOME && box.classList.contains('spinning'), before = whirlV;
+    if (stirred) { if (hand > 0.3) effort = Math.min(3.2, effort + Math.abs(stirred) * 0.5); idle = 0; }
+    else if ((idle += dt) > 0.7) effort *= Math.exp(-dt * 0.8);
+    stirring += (clamp(stirred / dt, -30, 30) - stirring) * (1 - Math.exp(-dt * 20));
+    stirred = 0;
+    hand = grab ? 1 : smooth(0.8, 2.2, effort); // crossing a leaf to pick it isn't a spin, going round is
+    let push = 0;
+    if (idle < 0.09 || grab) push = clamp((stirring - whirlV) * (grab ? 13 : 8), -120, 120) * hand;
+    else push = -0.45 * whirlV * hand; // coasting
+    whirlV = clamp(whirlV + push * dt, -28, 28);
+    const rate = (held ? 7 : blow > whirlV ? 2.6 : 0.9) * (1 - hand) ** 2;
+    whirlV += ((held ? 0 : blow) - whirlV) * (1 - Math.exp(-dt * rate));
+    if (hand > 0.01) swayV += (whirlV - before) * 0.12; // the stem feels it
+  }
   function setUp(p) {
     gl.useProgram(p.p);
     gl.uniform1f(p.u('uAsp'), asp);
@@ -727,7 +759,7 @@ void main() {
     if (glide < 1) { glide = Math.min(1, glide + dt / 1.7); aim(); }
     const calm = still.matches, ease = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
     // the picked leaf lights up; none of them changes size
-    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], lit(i) ? 1 : hover === i ? 0.45 : i === 0 ? 0.2 : 0, 9);
+    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], lit(i) ? 1 : hover === i && hand < 0.3 ? 0.45 : i === 0 ? 0.2 : 0, 9);
 
     // the stem springs in the same wind as the field
     const u = (hero.x / W) * 2 - 1;
@@ -738,12 +770,12 @@ void main() {
     swayV += ((gust * 0.7 + shove * 1.6 - sway) * 22 - swayV * 5) * dt;
     sway = calm ? 0.4 : sway + swayV * dt;
     // and the head turns like a pinwheel: a gust whips it up quickly, then it winds down slowly.
-    // It nearly stops under a mouse or a keyboard focus ring, so a leaf is easy to pick.
+    // It nearly stops under a moving mouse or a keyboard focus ring, so a leaf is easy to pick.
     const landing = flight && !flight.off && flight.t > 0.5; // the wind drops as the ladybug comes in to land
-    const held = landing || (HOME && (box.classList.contains('spinning') || box.querySelector(':focus-visible'))) || (pointer.mouse && pointer.on
+    const held = landing || (HOME && (box.classList.contains('spinning') || box.querySelector(':focus-visible'))) || (pointer.mouse && pointer.on && performance.now() - pointer.t < 2500
       && Math.hypot((pointer.x - u) * W, (pointer.y - 1 + (2 * hero.y) / H) * H) / 2 < 62 * hero.unit);
     const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL + pan, HERO) + Math.min(Math.abs(shove) * 5, 7);
-    whirlV = ease(whirlV, held ? 0 : blow, held ? 7 : blow > whirlV ? 2.6 : 0.9);
+    spinClover(held, blow, dt);
     const strong = flight && !flight.off && flight.t < 0.5 ? 1 : smooth(1.4, 4.6, blow); // it rides in on a gust
     breeze = calm ? 0 : ease(breeze, strong, strong > breeze ? 2.4 : 0.8);
     air += dt * (0.25 + 1.1 * breeze);
@@ -925,13 +957,14 @@ void main() {
   function track(e) {
     const y = 1 - (2 * (e.clientY + (HOME ? scrollY : 0))) / H, x = (2 * e.clientX) / W - 1, now = e.timeStamp;
     if (pointer.on) {
+      stir(x, y);
       const dt = Math.max((now - pointer.t) / 1000, 0.004);
       pointer.vx = clamp(pointer.vx * 0.5 + (((x - pointer.x) * asp) / dt) * 0.5, -9, 9);
       pointer.vy = clamp(pointer.vy * 0.5 + ((y - pointer.y) / dt) * 0.5, -9, 9);
     }
     Object.assign(pointer, { x, y, t: now, on: true, mouse: e.pointerType === 'mouse' });
   }
-  const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
+  const leave = () => { pointer.on = false; mark = null; pointer.vx = pointer.vy = 0; };
 
   function start() {
     const going = recall();
