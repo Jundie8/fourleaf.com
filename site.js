@@ -1,4 +1,4 @@
-/* Four Leaf: the playful layer. Every page works without this file, and it makes
+/* Four Leaf Labs: the playful layer. Every page works without this file, and it makes
    no network requests. It adds, where the page has the markup for it:
    the clover (lean, spin, a ladybug), the YourMenu diet demo,
    a sticky index for the legal pages, the FAQ's
@@ -481,5 +481,5 @@
   toTop();
   openFromHash();
 
-  console.log('%c Four Leaf %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
+  console.log('%c Four Leaf Labs %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
 })();

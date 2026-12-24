@@ -1,18 +1,20 @@
-/* Four Leaf: the clover field behind the home page. Only / loads it.
+/* Four Leaf Labs: the clover field behind every page.
    Hand-written WebGL2, no libraries, no downloads: every clover is a small 3D plant whose stem bends
    with the wind. The pointer pushes the field around, and a click or tap sends out a gust.
-   The big clover is drawn here too, but the page's own radio buttons still pick its leaves.
-   If anything is missing (WebGL2, a real GPU) the page keeps its flat clover and plain background.
+   It is one world: <body data-field="…"> says where the big clover stands on that page, and going to
+   another page pans the camera there. On the home page the clover is also the leaf picker (the page's
+   own radio buttons, underneath).
+   If anything is missing (WebGL2, a real GPU) pages keep a plain background, and home its flat clover.
    With reduced motion the field is one still picture. */
 (() => {
   'use strict';
 
   const stage = document.querySelector('.stage');
   const box = document.querySelector('.stage .clover-box');
-  if (!stage || !box) return;
+  const HOME = Boolean(stage && box), PAGE = document.body.dataset.field || 'home';
   const root = document.documentElement;
   const canvas = document.createElement('canvas');
-  canvas.className = 'scene';
+  canvas.className = HOME ? 'scene' : 'scene fixed';
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true });
   if (!gl) { root.classList.add('scene-off'); return; } // scene-off: show the flat clover
@@ -20,6 +22,15 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const NEAR = 2.1, FAR = 46, FOCAL = 2.2, CAM = 2.05, HERO = 7.2, SPREAD = 1.15;
   const TAU = Math.PI * 2;
+  // the same clovers and clouds on every page, so they need the same "random" numbers
+  let seed = 1;
+  const reseed = n => { seed = n; };
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -33,7 +44,7 @@
   /* ---- shaders ------------------------------------------------------------ */
   const COMMON = `#version 300 es
 precision highp float;
-uniform float uAsp, uShift, uT;
+uniform float uAsp, uShift, uT, uPan; // uPan: how far the camera has moved sideways
 uniform vec3 bg, top, low, cloud, lit, deep, mid, pale, fog, ground, live, bud, rim;
 uniform sampler2D uNoise, uPush;
 const float F = ${FOCAL.toFixed(3)}, CAM = ${CAM.toFixed(3)}, N0 = ${NEAR.toFixed(3)}, F0 = ${FAR.toFixed(3)};
@@ -63,8 +74,9 @@ layout(location=1) in vec4 iA; // across the view, depth, height, random
 layout(location=2) in vec4 iB; // three randoms, leaf size
 out vec2 vL; out vec3 vN; out float vGust, vRand, vAo, vDist, vStem, vEdge;
 void main() {
-  float d = iA.y, x = iA.x * halfW(d), g = terrain(iA.x, x, d);
-  vec3 w3 = windAt(vec2(x, d), iA.x, d);
+  const float S = ${SPREAD.toFixed(2)};
+  float d = iA.y, u = mod(iA.x - uPan / halfW(d) + S, 2. * S) - S, x = u * halfW(d), g = terrain(u, x + uPan, d);
+  vec3 w3 = windAt(vec2(x + uPan, d), u, d);
   float shake = sin(uT * (5. + 4. * iB.x) + iA.w * 40.);
   vec2 w = w3.xy + (iB.xy - .5) * .5 + vec2(1., .4) * shake * .07 * (.4 + w3.z);
   float m = max(length(w), .001), th = 1.75 * (1. - exp(-m * .75)) + .001;
@@ -119,7 +131,7 @@ void main() {
 layout(location=0) in vec2 aV; out float vDist;
 void main() {
   float d = N0 * pow(F0 / N0, aV.y), x = aV.x * 1.2 * halfW(d);
-  vDist = d; gl_Position = project(vec3(x, terrain(aV.x * 1.2, x, d) + .02 * d, d));
+  vDist = d; gl_Position = project(vec3(x, terrain(aV.x * 1.2, x + uPan, d) + .02 * d, d));
 }`;
   const GROUND_F = COMMON + `
 in float vDist; out vec4 o;
@@ -135,7 +147,7 @@ float fb(vec2 p) { return texture(uNoise, p).r * .65 + texture(uNoise, p * 2.7 +
 void main() {
   vec2 q = gl_FragCoord.xy / uRes * 2. - 1.;
   float h = max(q.y - uShift, 0.);
-  vec2 p = vec2(q.x * uAsp, 1.6) / (h * .8 + .42) * vec2(.062, .1) + vec2(-uT * .0032, uT * .0008);
+  vec2 p = vec2(q.x * uAsp + uPan * .1, 1.6) / (h * .8 + .42) * vec2(.062, .1) + vec2(-uT * .0032, uT * .0008);
   float warp = texture(uNoise, p * .8 + uT * .0011).g;
   float n = fb(p + warp * .07), n2 = fb(p + warp * .07 + vec2(-.012, .02));
   float dens = smoothstep(.4, .6, n), edge = clamp((n - n2) * 6. + .22, 0., 1.);
@@ -155,7 +167,7 @@ void main() {
 layout(location=0) in vec4 aV; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB;
 uniform float uPoint, uPx; out vec2 vL; out float vA, vLight;
 void main() {
-  float d = mix(2.6, 15., iA.y * iA.y), run = uT * (.05 + .07 * iA.z) * 7. / (d + 3.) + iA.x;
+  float d = mix(2.6, 15., iA.y * iA.y), run = uT * (.05 + .07 * iA.z) * 7. / (d + 3.) + iA.x - uPan / (2.6 * halfW(d));
   float u = fract(run) * 2.6 - 1.3, lap = floor(run);
   float y0 = fract(iA.w + lap * .618);
   vec3 c = vec3(u * halfW(d), .8 + y0 * d * .42 + .18 * sin(uT * 1.3 + iB.x * 40.) + .3 * sin(u * 3. + iB.y * 9.), d);
@@ -236,7 +248,7 @@ uniform vec2 uRes; uniform float uAir, uPx; out float vA, vS;
 vec4 h4(float n) { return fract(sin(vec4(n, n + 1.3, n + 2.7, n + 4.1) * vec4(127.1, 311.7, 74.7, 269.5)) * 43758.5453); }
 vec4 r, r2;
 vec2 path(float q) {
-  float turn = 6.2832 * smoothstep(-.075, .075, q - .3 - .45 * r2.x), size = r2.y > .45 ? .05 + .07 * r2.z : 0.;
+  float turn = 6.2832 * smoothstep(-.05, .05, q - .3 - .45 * r2.x), size = r2.y > .45 ? .075 + .05 * r2.z : 0.;
   vec2 p = vec2(-1.25 + 2.5 * q, uShift + .1 + r.y * .95 + .07 * sin(q * 5. + r.z * 6.3) + .025 * sin(q * 13. + r.w * 6.3));
   return p + size * vec2(sin(turn) / uAsp, 1. - cos(turn));
 }
@@ -382,7 +394,7 @@ void main() {
   const S = 256, data = new Uint8Array(S * S * 4);
   function noiseTexture() {
     const layer = period => {
-      const g = Float32Array.from({ length: period * period }, Math.random);
+      const g = Float32Array.from({ length: period * period }, rand);
       return (x, y) => {
         const fx = (x / S) * period, fy = (y / S) * period, x0 = Math.floor(fx), y0 = Math.floor(fy);
         const tx = smooth(0, 1, fx - x0), ty = smooth(0, 1, fy - y0), x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
@@ -474,8 +486,8 @@ void main() {
 
   /* ---- build ---------------------------------------------------------------- */
   let P, M, vao, noise, flyBuf, nearN = 0, farN = 0, quality = 1;
-  const rand = Math.random;
   function plant() { // sown for the current shape of the window: near clovers detailed, far ones simple
+    reseed(26);
     const room = clamp(asp, 0.5, 2.2) / 1.6;
     nearN = Math.round(2100 * room);
     farN = Math.round(9500 * room);
@@ -534,6 +546,7 @@ void main() {
       gl.bindVertexArray(vao[name]);
       attr(0, M[name].buf, name === 'ground' || name === 'air' ? 2 : 4, 0, 0, 0);
     }
+    reseed(3);
     const f = new Float32Array(170 * 8);
     for (let i = 0; i < 170; i++) f.set([rand(), rand(), rand(), rand(), rand(), rand(), rand(), 0.07 + rand() * 0.09], i * 8);
     flyBuf = buffer(f);
@@ -545,6 +558,7 @@ void main() {
     attr(1, flyBuf, 4, 32, 0, 0);
     attr(2, flyBuf, 4, 32, 16, 0);
     gl.bindVertexArray(null);
+    reseed(11);
     noise = noiseTexture();
     pushTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, pushTex);
@@ -554,33 +568,82 @@ void main() {
     }
   }
 
-  /* ---- fit the picture to the page's layout ---------------------------------- */
-  const hero = { x: 0, y: 0, unit: 1 }; // the big clover's middle and scale, in page pixels
+  /* ---- where the big clover stands ------------------------------------------- */
+  const hero = { x: 0, y: 0, unit: 1 }; // its middle and scale right now, in canvas pixels
+  let target = null, from = null, glide = 1, homeX = 0, pan = 0;
   let wide = true, sown = 0;
+  function place(page) {
+    const unit = (wide ? clamp(Math.min(W * 0.27, innerHeight * 0.46), 200, 380) : clamp(W * 0.56, 210, 280)) / 120;
+    if (page === 'home') {
+      const room = Math.min(W - 40, 1112);
+      return { unit, x: wide ? (W - room) / 2 + 48 + (room - 48) * 0.759 : W / 2, y: H * 0.525, shift: 1 - 2 * 0.64 };
+    }
+    // Beside the text, never behind it: half out of the picture, or right out, where there's no room.
+    const reach = 54 * unit, margin = (W - 664) / 2;
+    const x = page === 'away' ? -W * 0.4 - reach : Math.min(margin / 2, margin - reach - 20);
+    return { unit, x: page === 'right' ? W - x : x, y: H * 0.5, shift: 1 - 2 * (wide ? 0.74 : 0.8) };
+  }
   function fit() {
-    const top = scrollY, s = stage.getBoundingClientRect();
-    const w = root.clientWidth, h = Math.round(s.bottom + top);
-    // layout position, free of the sway we add below
-    let x = 0, y = 0;
-    for (let el = box; el; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
-    hero.unit = box.offsetWidth / 120;
-    hero.x = x + 60 * hero.unit;
-    hero.y = y + 54 * hero.unit;
-    W = w; H = h;
-    asp = W / H;
     wide = matchMedia('(min-width: 56rem)').matches;
-    shift = 1 - (2 * (wide ? Math.max(0.64 * H, y + 110 * hero.unit) : y + 122 * hero.unit)) / H;
-    const dpr = Math.min(devicePixelRatio || 1, 2) * quality;
-    canvas.style.height = H + 'px';
+    W = root.clientWidth;
+    if (HOME) {
+      H = Math.round(stage.getBoundingClientRect().bottom + scrollY);
+      canvas.style.height = H + 'px';
+      // layout position, free of the sway we add below
+      let x = 0, y = 0;
+      for (let el = box; el; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+      const unit = box.offsetWidth / 120;
+      x += 60 * unit;
+      y += 54 * unit;
+      target = { unit, x, y, shift: 1 - (2 * (wide ? Math.max(0.64 * H, y + 56 * unit) : y + 68 * unit)) / H };
+      homeX = x;
+    } else {
+      H = canvas.clientHeight || innerHeight;
+      target = place(PAGE);
+      homeX = place('home').x;
+    }
+    asp = W / H;
+    const dpr = Math.min(devicePixelRatio || 1, HOME ? 2 : 1.5) * quality;
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-    mapCells();
     if (Math.abs(asp / sown - 1) > 0.12 || !sown) { sown = asp; plant(); }
+    aim();
+  }
+  // the camera eases from where the last page left it to where this page wants it
+  function aim() {
+    const k = glide < 1 && from ? glide * glide * glide * (glide * (glide * 6 - 15) + 10) : 1, start = from || { x: 0, y: 0, shift: 0 };
+    hero.unit = target.unit;
+    hero.x = start.x * W + (target.x - start.x * W) * k;
+    hero.y = start.y * H + (target.y - start.y * H) * k;
+    shift = start.shift + (target.shift - start.shift) * k;
+    pan = ((homeX - hero.x) * 2 * HERO) / (H * FOCAL);
+    mapCells();
+  }
+
+  // For the length of a visit, one page tells the next where the wind and the camera were.
+  const KEY = 'fl-field';
+  function remember() {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), time, whirl, whirlV, air, breeze, x: hero.x / W, y: hero.y / H, shift }));
+    } catch (e) { /* no storage: the next page starts fresh */ }
+  }
+  function recall() {
+    try {
+      const was = JSON.parse(sessionStorage.getItem(KEY)), gone = was ? (Date.now() - was.at) / 1000 : 1e9;
+      if (!(gone < 600) || ![was.time, was.whirl, was.whirlV, was.air, was.breeze, was.x, was.y, was.shift].every(Number.isFinite)) return false;
+      time = was.time + Math.min(gone, 2);
+      ({ whirl, whirlV, air, breeze } = was);
+      from = { x: was.x, y: was.y, shift: was.shift };
+      glide = still.matches ? 1 : 0;
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ---- the big clover follows the page's leaf picker --------------------------- */
-  const inputs = [...box.querySelectorAll('input')], labels = [...box.querySelectorAll('label')];
-  const sel = inputs.map(i => (i.checked ? 1 : 0));
+  const inputs = HOME ? [...box.querySelectorAll('input')] : [], labels = HOME ? [...box.querySelectorAll('label')] : [];
+  const lit = i => (HOME ? inputs[i].checked : i === 0);
+  const sel = [0, 1, 2, 3].map(i => (lit(i) ? 1 : 0));
+  const spun = () => (HOME ? ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180 : 0);
   let hover = -1;
   labels.forEach((l, i) => {
     l.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = i; wake(); } });
@@ -588,21 +651,23 @@ void main() {
   });
 
   /* ---- draw ---------------------------------------------------------------------- */
-  let time = 40 + rand() * 400, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6, air = rand() * 50, breeze = 0;
+  let time = 40 + Math.random() * 400, sway = 0, swayV = 0, tiltX = 0, tiltY = 0, whirl = 0, whirlV = 0.6, air = Math.random() * 50, breeze = 0;
   function setUp(p) {
     gl.useProgram(p.p);
     gl.uniform1f(p.u('uAsp'), asp);
     gl.uniform1f(p.u('uShift'), shift);
     gl.uniform1f(p.u('uT'), time);
+    gl.uniform1f(p.u('uPan'), pan);
     gl.uniform1i(p.u('uNoise'), 0);
     gl.uniform1i(p.u('uPush'), 1);
     gl.uniform2f(p.u('uRes'), canvas.width, canvas.height);
     for (const k in COLOURS) if (p.u(k)) gl.uniform3f(p.u(k), ...COLOURS[k]);
   }
   function draw(dt) {
+    if (glide < 1) { glide = Math.min(1, glide + dt / 1.7); aim(); }
     const calm = still.matches, ease = (a, b, r) => (calm ? b : a + (b - a) * (1 - Math.exp(-dt * r)));
     // the picked leaf lights up; none of them changes size
-    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], inputs[i].checked ? 1 : hover === i ? 0.45 : i === 0 ? 0.2 : 0, 9);
+    for (let i = 0; i < 4; i++) sel[i] = ease(sel[i], lit(i) ? 1 : hover === i ? 0.45 : i === 0 ? 0.2 : 0, 9);
 
     // the stem springs in the same wind as the field
     const u = (hero.x / W) * 2 - 1;
@@ -614,9 +679,9 @@ void main() {
     sway = calm ? 0.4 : sway + swayV * dt;
     // and the head turns like a pinwheel: a gust whips it up quickly, then it winds down slowly.
     // It nearly stops under a mouse or a keyboard focus ring, so a leaf is easy to pick.
-    const held = box.classList.contains('spinning') || box.querySelector(':focus-visible') || (pointer.mouse && pointer.on
+    const held = (HOME && (box.classList.contains('spinning') || box.querySelector(':focus-visible'))) || (pointer.mouse && pointer.on
       && Math.hypot((pointer.x - u) * W, (pointer.y - 1 + (2 * hero.y) / H) * H) / 2 < 62 * hero.unit);
-    const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL, HERO) + Math.min(Math.abs(shove) * 5, 7);
+    const blow = 0.3 + 6.5 * gustAt((u * HERO * asp) / FOCAL + pan, HERO) + Math.min(Math.abs(shove) * 5, 7);
     whirlV = ease(whirlV, held ? 0 : blow, held ? 7 : blow > whirlV ? 2.6 : 0.9);
     const strong = smooth(1.4, 4.6, blow);
     breeze = calm ? 0 : ease(breeze, strong, strong > breeze ? 2.4 : 0.8);
@@ -626,15 +691,17 @@ void main() {
     tiltX = ease(tiltX, clamp(px, -0.4, 0.4) + sway * 0.12, 4);
     tiltY = ease(tiltY, clamp(py, -0.25, 0.25), 4);
     const dx = clamp(sway, -4, 4) * 7 * hero.unit * 0.5, turn = clamp(sway, -4, 4) * 2.4;
-    box.style.translate = `${dx.toFixed(2)}px ${(Math.abs(dx) * 0.12).toFixed(2)}px`; // the real buttons ride along
-    box.style.rotate = (turn + (whirl * 180) / Math.PI).toFixed(2) + 'deg';
+    if (HOME) { // the real buttons ride along
+      box.style.translate = `${(hero.x - target.x + dx).toFixed(2)}px ${(hero.y - target.y + Math.abs(dx) * 0.12).toFixed(2)}px`;
+      box.style.rotate = (turn + (whirl * 180) / Math.PI).toFixed(2) + 'deg';
+    }
 
     const world = (2 * HERO) / (H * FOCAL); // world units per page pixel at the big clover's depth
     const toWorld = (x, y) => [(x - W / 2) * world, CAM + ((1 - (2 * y) / H - shift) * HERO) / FOCAL, HERO];
     const head = toWorld(hero.x + dx, hero.y + Math.abs(dx) * 0.12);
     const footX = hero.x - 26 * hero.unit, fu = (footX / W) * 2 - 1;
     const foot = [(footX - W / 2) * world, 0, HERO];
-    foot[1] = terrain(fu, foot[0], HERO);
+    foot[1] = terrain(fu, foot[0] + pan, HERO);
     const rad = (turn * Math.PI) / 180, len = (head[1] - foot[1]) * 0.55;
     const bend = [head[0] - Math.sin(rad + 0.16) * len, head[1] - Math.cos(rad + 0.16) * len, HERO];
 
@@ -656,7 +723,7 @@ void main() {
     gl.uniform3f(P.hero.u('uBend'), ...bend);
     gl.uniform2f(P.hero.u('uTilt'), tiltX, tiltY);
     gl.uniform1f(P.hero.u('uR'), 49.5 * hero.unit * world);
-    gl.uniform1f(P.hero.u('uSpin'), rad + whirl + ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180);
+    gl.uniform1f(P.hero.u('uSpin'), rad + whirl + spun());
     gl.uniform4f(P.hero.u('uSel'), ...sel);
     gl.bindVertexArray(vao.hero);
     gl.drawArrays(gl.TRIANGLES, 0, M.hero.n);
@@ -673,7 +740,7 @@ void main() {
 
     setUp(P.sky);
     gl.uniform3f(P.sky.u('uGlow'), u, 1 - (2 * hero.y) / H, (150 * hero.unit) / H);
-    gl.uniform1f(P.sky.u('uWide'), wide ? 1 : 0);
+    gl.uniform1f(P.sky.u('uWide'), wide && HOME ? 1 : 0);
     gl.bindVertexArray(vao.dots);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -695,7 +762,7 @@ void main() {
       gl.bindVertexArray(vao.air);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, M.air.n, wide ? 18 : 9);
     }
-    ladybug(dx, turn);
+    if (HOME) ladybug(dx, turn);
     gl.depthMask(true);
     gl.bindVertexArray(null);
   }
@@ -707,7 +774,7 @@ void main() {
     const alpha = bug ? +bugStyle.opacity : 0;
     if (alpha < 0.01) return;
     const [x, y = 0] = bugStyle.translate.split(' ').map(parseFloat);
-    const spin = turn * Math.PI / 180 + whirl + ((parseFloat(box.style.getPropertyValue('--spin')) || 0) * Math.PI) / 180;
+    const spin = (turn * Math.PI) / 180 + whirl + spun();
     const bx = x - 60 * hero.unit, by = y - 54 * hero.unit, c = Math.cos(spin), s = Math.sin(spin);
     const flying = bug.classList.contains('fly');
     const px = hero.x + dx + bx * c - by * s, py = hero.y + Math.abs(dx) * 0.12 + bx * s + by * c;
@@ -753,7 +820,7 @@ void main() {
   function rest() { cancelAnimationFrame(raf); raf = 0; last = 0; frames = 0; slow = 0; }
 
   function track(e) {
-    const y = 1 - (2 * (e.clientY + scrollY)) / H, x = (2 * e.clientX) / W - 1, now = e.timeStamp;
+    const y = 1 - (2 * (e.clientY + (HOME ? scrollY : 0))) / H, x = (2 * e.clientX) / W - 1, now = e.timeStamp;
     if (pointer.on) {
       const dt = Math.max((now - pointer.t) / 1000, 0.004);
       pointer.vx = clamp(pointer.vx * 0.5 + (((x - pointer.x) * asp) / dt) * 0.5, -9, 9);
@@ -764,14 +831,17 @@ void main() {
   const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
 
   function start() {
+    const going = recall();
     try { build(); fit(); draw(0.016); } catch (err) { console.warn('Clover field off:', err.message); root.classList.add('scene-off'); return; }
     document.body.prepend(canvas);
     root.classList.add('scene-on');
+    if (going) root.classList.add('scene-same'); // already in the field: no fade-in
     fit();
+    draw(0.001);
     addEventListener('pointermove', track, { passive: true });
     addEventListener('pointerdown', e => {
       track(e);
-      if (still.matches || pointer.y < -1 || e.target.closest('a, button, .slot')) return;
+      if (still.matches || pointer.y < -1 || e.target.closest('a, button, input, label, summary, .card, .panel')) return;
       rings.push({ x: pointer.x, y: pointer.y, age: 0 });
       if (rings.length > 4) rings.shift();
     }, { passive: true });
@@ -780,14 +850,16 @@ void main() {
     root.addEventListener('mouseleave', leave);
     document.addEventListener('visibilitychange', () => { rest(); wake(); });
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) rest(); wake(); }).observe(canvas);
-    new ResizeObserver(() => { fit(); draw(0.001); wake(); }).observe(stage);
+    new ResizeObserver(() => { fit(); draw(0.001); wake(); }).observe(HOME ? stage : canvas);
     still.addEventListener('change', wake);
-    box.addEventListener('change', wake);
+    addEventListener('pagehide', remember);
+    addEventListener('pageshow', e => { if (e.persisted && recall()) { rest(); aim(); wake(); } }); // back button
+    if (HOME) box.addEventListener('change', wake);
     canvas.addEventListener('webglcontextlost', () => { // back to the flat clover
       dead = true;
       rest();
       root.classList.replace('scene-on', 'scene-off');
-      box.style.translate = box.style.rotate = '';
+      if (HOME) box.style.translate = box.style.rotate = '';
       canvas.remove();
     });
     wake();

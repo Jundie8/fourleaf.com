@@ -1,6 +1,6 @@
 # tryfourleaf.com
 
-The Four Leaf site: a home page, the YourMenu app pages (about, support, privacy, terms). Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
+The Four Leaf Labs site: a home page, the YourMenu app pages (about, support, privacy, terms). Plain HTML, one stylesheet and two optional scripts. No framework, no build step, no
 third-party requests. Merging to `main` deploys it (GitHub Pages, `CNAME` = tryfourleaf.com).
 
 ## Look at it
@@ -19,7 +19,7 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 | `404.html` | Not-found page |
 | `style.css` | Every style, tokens at the top. The site is dark only |
 | `site.js` | Optional behaviour: clover, ladybug, demo, legal-page index, small touches |
-| `field.js` | The clover field behind the home page (hand-written WebGL2). Only `/` loads it |
+| `field.js` | The clover field behind every page (hand-written WebGL2). `<body data-field>` places the big clover: `home`, `left`, `right` or `away` |
 | `scripts/` | `stamp.sh` and `check.py` (below) |
 
 ## Ground rules
@@ -47,7 +47,8 @@ Content-Security-Policy (the check prints the new value).
 
 ## What the site keeps in your browser
 
-Nothing.
+One thing, only for the length of a visit and never sent anywhere: `fl-field` in `sessionStorage` says where
+the wind and camera were, so the next page carries on from there.
 
 ## Small secrets
 
