@@ -208,12 +208,18 @@ main > .panel + .panel { margin-top: 1.25rem; }
 @media (max-width: 23rem) { /* the smallest phones */
   .panel { padding: 1.1rem 1rem; }
   .contact .button { padding-inline: 1rem; font-size: .95rem; }
+}
+@media (max-width: 24.3rem) { /* the header stays on one line */
   .site-header nav a { padding-inline: .4rem; font-size: .85rem; }
   .site-header .brand { gap: .4rem; font-size: .95rem; }
+}
+@media (max-height: 30rem) and (orientation: landscape) { /* a phone on its side: the bright field is right behind the words */
+  .scene-on body:not(.home)::after { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(9, 14, 12, .55); pointer-events: none; }
 }
 .home { overflow-x: clip; min-height: 100vh; min-height: 100svh; }
 /* nothing below the field: the turning clover can't stretch the page, and scrolling doesn't bounce past the end */
 html:has(> .home), .home { overscroll-behavior-y: none; }
+html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dragged sideways */
 .home > main { overflow-y: clip; display: flex; flex-direction: column; padding-top: 0; }
 .stage { display: flex; flex-direction: column; align-items: center; flex: 1; padding: clamp(.5rem, 3vw, 2.5rem) 0 clamp(1.5rem, 5vh, 3rem); }
 .stage .clover { flex: 1; align-content: space-between; width: 100%; overflow-x: visible; }
