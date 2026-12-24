@@ -736,33 +736,31 @@ void main() {
   /* The clover's spin, in radians a second (clockwise is positive). It has weight: the cursor drags it round
      with a limited grip, so a quick change of direction has to stop it before it swings back. Let go and it
      coasts; then the wind, always from the left, turns it clockwise again. */
-  let stirred = 0, stirring = 0, effort = 0, idle = 9, hand = 0, mark = null; // hand: 1 while it answers to you, 0 to the wind
+  let stirred = 0, stirring = 0, wound = 0, idle = 9, hand = 0; // hand: 1 while it answers to you, 0 to the wind
   function stir(x, y) { // how far round the middle has the pointer just gone?
     const at = (px, py) => [((px + 1) / 2) * W - hero.x, ((1 - py) / 2) * H - hero.y];
     const [ax, ay] = at(pointer.x, pointer.y), [bx, by] = at(x, y), a = Math.hypot(ax, ay) / hero.unit, b = Math.hypot(bx, by) / hero.unit;
-    if (Math.max(a, b) > 66) { mark = null; return; }
-    if (Math.min(a, b) > 5) stirred += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
-    // Only going round counts as spinning it. A straight line past the middle, on the way to a leaf, never turns.
-    if (!mark) mark = { x: ax, y: ay, way: null };
-    const mx = bx - mark.x, my = by - mark.y;
-    if (Math.hypot(mx, my) < 8) return;
-    const way = Math.atan2(my, mx), bent = mark.way === null ? 0 : Math.abs(Math.atan2(Math.sin(way - mark.way), Math.cos(way - mark.way)));
-    effort = Math.min(3.2, effort + Math.min(bent, 0.7));
-    mark = { x: bx, y: by, way };
+    if (Math.max(a, b) < 66 && Math.min(a, b) > 5) stirred += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
   }
   function spinClover(held, blow, dt) {
     const grab = HOME && box.classList.contains('spinning'), before = whirlV;
-    if (stirred) { if (hand > 0.3) effort = Math.min(3.2, effort + Math.abs(stirred) * 0.5); idle = 0; }
-    else if ((idle += dt) > 0.7) effort *= Math.exp(-dt * 0.8);
+    // Spinning it has to be meant. Turns round the middle add up, back and forth cancels out, and a pause
+    // forgets them: hopping between leaves never gets there, going right round and carrying on does.
+    if (grab) { wound = 11; idle = 0; } // dragging it is as clear as it gets, and it coasts when let go
+    else if (stirred) {
+      wound = hand > 0.3 ? Math.sign(wound) * Math.min(11, Math.abs(wound) + Math.abs(stirred) * 0.5) : wound + stirred;
+      idle = 0;
+    } else if ((idle += dt) > (hand > 0.3 ? 0.7 : 0.25)) wound *= Math.exp(-dt * (hand > 0.3 ? 0.45 : 4));
     stirring += (clamp(stirred / dt, -30, 30) - stirring) * (1 - Math.exp(-dt * 20));
     stirred = 0;
-    hand = grab ? 1 : smooth(0.8, 2.2, effort); // crossing a leaf to pick it isn't a spin, going round is
+    hand = grab ? 1 : smooth(6, 8, Math.abs(wound));
+    const hint = clamp(stirring * 0.08, -0.9, 0.9); // until then it only gives a little, to show that it turns
     let push = 0;
     if (idle < 0.09 || grab) push = clamp((stirring - whirlV) * (grab ? 13 : 8), -120, 120) * hand;
     else push = -0.45 * whirlV * hand; // coasting
     whirlV = clamp(whirlV + push * dt, -28, 28);
     const rate = (held ? 7 : blow > whirlV ? 2.6 : 0.9) * (1 - hand) ** 2;
-    whirlV += ((held ? 0 : blow) - whirlV) * (1 - Math.exp(-dt * rate));
+    whirlV += ((held ? hint : blow) - whirlV) * (1 - Math.exp(-dt * rate));
     if (hand > 0.01) swayV += (whirlV - before) * 0.12; // the stem feels it
   }
   function setUp(p) {
@@ -985,7 +983,7 @@ void main() {
     }
     Object.assign(pointer, { x, y, t: now, on: true, mouse: e.pointerType === 'mouse' });
   }
-  const leave = () => { pointer.on = false; mark = null; pointer.vx = pointer.vy = 0; };
+  const leave = () => { pointer.on = false; pointer.vx = pointer.vy = 0; };
 
   function start() {
     const going = recall();
@@ -998,6 +996,7 @@ void main() {
     addEventListener('pointermove', track, { passive: true });
     addEventListener('pointerdown', e => {
       track(e);
+      wound = 0; // a press picks a leaf, so it settles
       if (still.matches || pointer.y < -1 || e.target.closest('a, button, input, label, summary, .card, .panel')) return;
       rings.push({ x: pointer.x, y: pointer.y, age: 0 });
       if (rings.length > 4) rings.shift();

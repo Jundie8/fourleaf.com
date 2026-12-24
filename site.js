@@ -209,10 +209,24 @@
       set(angle + velocity);
       frame = Math.abs(velocity) > 0.05 ? requestAnimationFrame(coast) : 0;
     }
+    // The leaf under a press, or the nearest one when it lands in a gap between them.
+    let pressed = null;
+    const leafAt = e => {
+      if (e.target.closest('.bug')) return null;
+      const own = e.target.closest('label');
+      if (own) return own.querySelector('input');
+      let best = null, near = (32 * box.clientWidth) / 120;
+      for (const label of $$('label', box)) {
+        const c = $('.leaf', label).getBoundingClientRect(), d = Math.hypot(e.clientX - c.left - c.width / 2, e.clientY - c.top - c.height / 2);
+        if (d < near) { near = d; best = label.querySelector('input'); }
+      }
+      return best;
+    };
     box.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pressed = leafAt(e);
       cancelAnimationFrame(frame);
-      down = { x: e.clientX, id: e.pointerId };
+      down = { x: e.clientX, id: e.pointerId, t: performance.now() };
       moved = false;
       lastX = e.clientX;
       lastT = performance.now();
@@ -220,7 +234,7 @@
     });
     box.addEventListener('pointermove', e => {
       if (!down || e.pointerId !== down.id) return;
-      if (!moved && Math.abs(e.clientX - down.x) < 6) return; // a tap or a click is not a drag
+      if (!moved && (Math.abs(e.clientX - down.x) < 12 || (e.pointerType === 'mouse' && performance.now() - down.t < 180))) return; // a tap or a click is not a drag
       if (!moved) { moved = true; box.setPointerCapture(e.pointerId); box.classList.add('spinning'); }
       const dx = e.clientX - lastX;
       const now = performance.now();
@@ -237,8 +251,17 @@
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
-    // a drag must not also pick the leaf under the finger
-    box.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+    // A drag must not also pick a leaf. A click picks the one that was pressed, even if it has turned a little since.
+    box.addEventListener('click', e => {
+      if (e.target.matches('input')) return;
+      const leaf = moved ? null : pressed;
+      if (!moved && !leaf) return;
+      e.preventDefault();
+      e.stopPropagation();
+      moved = false;
+      pressed = null;
+      if (leaf) { leaf.focus({ preventScroll: true }); leaf.click(); }
+    }, true);
   }
 
   /* ---- a ladybug flies in and wanders the clover; poke it and it flies off --------------- */
