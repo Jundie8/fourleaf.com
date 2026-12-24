@@ -288,7 +288,7 @@ html:has(> .home), .home { overscroll-behavior-y: none; }
 .dishes .tag { transition: opacity .3s, transform .45s var(--spring); }
 .dishes li.pending .lf { background: var(--rule); }
 .dishes li.pending .tag { opacity: 0; transform: scale(.7); }
-.dishes li.pending .ings .hit { text-decoration-color: transparent; }
+.dishes li.pending .ings .hit { color: inherit; text-decoration-color: transparent; }
 .dishes.scanning::after { content: ""; position: absolute; left: -.4rem; right: -.4rem; top: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--green) 20%, var(--green) 80%, transparent); box-shadow: 0 0 14px 1px var(--green); pointer-events: none; animation: scan 1.3s linear forwards; }
 @keyframes scan { from { top: 0; opacity: 1; } 90% { opacity: 1; } to { top: 100%; opacity: 0; } }
 .dishes li > div { min-width: 0; }
@@ -296,20 +296,20 @@ html:has(> .home), .home { overscroll-behavior-y: none; }
 .dishes .lf { width: .8rem; height: .8rem; margin: .4rem 0 0 .15rem; border-radius: 50%; background: var(--go); transition: background-color .25s; }
 .dishes b { display: block; font-weight: 700; line-height: 1.3; }
 .dishes .ings { display: block; margin-top: .15rem; color: var(--muted); font-size: .88rem; line-height: 1.4; }
-.dishes .ings .hit { font-weight: 700; text-decoration: underline wavy; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.dishes .ings .hit { text-decoration: line-through; text-decoration-thickness: 1px; } /* struck in the verdict's colour, as in the app */
 .dishes .ings .inf { font-style: italic; }
 .dishes .tag { align-self: start; margin-top: .1rem; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 800; white-space: nowrap; }
 .dishes [data-state="go"] .tag { background: var(--tint); color: var(--go-ink); }
 .dishes [data-state="ask"] .lf { background: var(--ask); }
 .dishes [data-state="ask"] .tag { background: color-mix(in srgb, var(--ask) 18%, transparent); color: var(--ask-ink); }
-.dishes [data-state="ask"] .hit { text-decoration-color: var(--ask); }
+.dishes [data-state="ask"] .hit { color: var(--ask-ink); }
 .dishes [data-state="stop"] .lf { background: var(--stop); }
 .dishes [data-state="stop"] .tag { background: color-mix(in srgb, var(--stop) 14%, transparent); color: var(--stop-ink); }
-.dishes [data-state="stop"] .hit { text-decoration-color: var(--stop); }
+.dishes [data-state="stop"] .hit { color: var(--stop-ink); }
 .dishes [data-state="stop"] b { color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; margin: .85rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .86rem; }
 .legend li { display: flex; align-items: center; gap: .4rem; margin: 0; }
-.legend b { color: var(--text); }
+.legend b { color: var(--text); white-space: nowrap; }
 .legend .d { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
 .legend .go { background: var(--go); }
 .legend .ask { background: var(--ask); }

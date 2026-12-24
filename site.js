@@ -38,12 +38,14 @@
 
   /* ---- the YourMenu demo: tap a diet, watch the menu re-sort -------------- */
   function demo(root) {
-    // The same three outcomes the app uses. An ingredient the kitchen can leave
-    // out (data-hold) makes a dish "ask first"; one the dish is built on makes it "skip".
+    // The app's own three outcomes and rules. An ingredient the kitchen can leave out (data-hold)
+    // makes a dish "With a tweak"; one it is built on makes it "Not for you". So does anything on
+    // the allergy list, always: the app never suggests asking for an allergen to be removed.
+    const ALLERGY = ['nuts'];
     const FORBID = { vegan: ['meat', 'fish', 'dairy', 'egg'], gf: ['gluten'], nuts: ['nuts'], mush: ['mushroom'] };
     // a few everyday words people type, mapped to the tags the menu uses
     const SYNONYMS = { milk: 'dairy', cheese: 'dairy', cream: 'dairy', lactose: 'dairy', wheat: 'gluten', flour: 'gluten', bread: 'gluten', pasta: 'gluten', peanut: 'nuts', almond: 'nuts', cashew: 'nuts', seafood: 'fish', pork: 'meat', beef: 'meat' };
-    const LABEL = { go: 'For you', ask: 'Ask first', stop: 'Skip' };
+    const LABEL = { go: 'For you', ask: 'With a tweak', stop: 'Not for you' };
     const RANK = { go: 0, ask: 1, stop: 2 };
     const chipBox = $('.chips', root);
     const list = $('.dishes', root);
@@ -71,7 +73,8 @@
         const ings = $$('.ings span', li);
         const hits = ings.filter(i => i.dataset.t.split(' ').some(t => forbid.has(t)) || custom.some(w => matches(w, i)));
         ings.forEach(i => i.classList.toggle('hit', hits.includes(i)));
-        const state = !hits.length ? 'go' : hits.every(i => i.hasAttribute('data-hold')) ? 'ask' : 'stop';
+        const allergic = hits.some(i => i.dataset.t.split(' ').some(t => forbid.has(t) && ALLERGY.includes(t)));
+        const state = !hits.length ? 'go' : !allergic && hits.every(i => i.hasAttribute('data-hold')) ? 'ask' : 'stop';
         li.dataset.state = state;
         $('.tag', li).textContent = LABEL[state];
         count[state]++;
@@ -87,7 +90,7 @@
           if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.34,1.3,.64,1)' });
         });
       }
-      status.textContent = `${count.go} for you, ${count.ask} ask first, ${count.stop} skip.` + (note.hidden ? '' : ' ' + note.textContent);
+      status.textContent = `${count.go} for you, ${count.ask} with a tweak, ${count.stop} not for you.` + (note.hidden ? '' : ' ' + note.textContent);
     }
 
     // When the demo first scrolls into view, a scan line sweeps down the list and each
