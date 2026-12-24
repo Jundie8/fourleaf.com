@@ -1,17 +1,14 @@
 /* Four Leaf: the playful layer. Every page works without this file, and it makes
    no network requests. It adds, where the page has the markup for it:
-   the clover (lean, spin, a ladybug), the lucky patch, the YourMenu diet demo,
+   the clover (lean, spin, a ladybug), the YourMenu diet demo,
    a sticky index for the legal pages, the FAQ's
    expand-all, copy-address, back-to-top, and a leaf rain if you type "luck". */
 (() => {
   'use strict';
 
-  const NS = 'http://www.w3.org/2000/svg';
-  const LEAF = 'M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z';
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const pick = list => list[Math.floor(Math.random() * list.length)];
 
   /* A handful of leaves thrown from a point. Skipped when motion is reduced. */
   function burst(x, y) {
@@ -37,121 +34,6 @@
         { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' }
       ).onfinish = () => el.remove();
     }
-  }
-
-  /* The wind takes everything that wasn't lucky, nearest first. */
-  function blowAway(grid, found) {
-    const items = [...grid.children];
-    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    const at = items.indexOf(found);
-    items.forEach((b, i) => {
-      if (b === found) return;
-      const d = Math.hypot((i % cols) - (at % cols), Math.floor(i / cols) - Math.floor(at / cols));
-      b.style.setProperty('--d', Math.round(d * 40) + 'ms');
-      b.style.setProperty('--gx', 70 + Math.random() * 170 + 'px');
-      b.style.setProperty('--gy', -140 + Math.random() * 210 + 'px');
-      b.style.setProperty('--gr', 120 + Math.random() * 320 + 'deg');
-    });
-  }
-
-  /* ---- the lucky patch -------------------------------------------------- */
-  // Finding the lucky clover turns the tab icon gold until you play again.
-  const icon = $('link[rel="icon"]');
-  const iconHref = icon && icon.href;
-  const goldIcon = 'data:image/svg+xml,' + encodeURIComponent(
-    `<svg xmlns="${NS}" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#f59e0b"/><g fill="#fff8ec" transform="translate(50 50)">` +
-    [0, 90, 180, 270].map(r => `<path d="${LEAF}" transform="rotate(${r}) translate(0 -3)"/>`).join('') + '</g></svg>');
-  const lucky = on => { if (icon) icon.href = on ? goldIcon : iconHref; };
-
-  function clover(leaves) {
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '-40 -40 80 80');
-    svg.setAttribute('aria-hidden', 'true');
-    const turn = Math.random() * 360;
-    for (let i = 0; i < leaves; i++) {
-      const p = document.createElementNS(NS, 'path');
-      p.setAttribute('d', LEAF);
-      p.setAttribute('transform', `rotate(${turn + (360 / leaves) * i}) translate(0 -1) scale(1.05)`);
-      svg.appendChild(p);
-    }
-    svg.style.width = svg.style.height = 66 + Math.random() * 14 + '%';
-    return svg;
-  }
-
-  function patch(root) {
-    const N = 18;
-    const COLS = 6;
-    const grid = $('.patch-grid', root);
-    const msg = $('.patch-msg', root);
-    const again = $('.patch-again', root);
-    const home = $('.patch-home', root);
-    const nope = ['Just three leaves.', 'Not that one.', 'So close. Not quite.', 'Keep looking.', 'Three leaves. Try again.'];
-    let target, tries, done, lastDist;
-
-    function play() {
-      grid.replaceChildren();
-      grid.classList.remove('done');
-      target = Math.floor(Math.random() * N);
-      tries = 0;
-      done = false;
-      lastDist = null;
-      msg.textContent = '';
-      again.hidden = true;
-      lucky(false);
-      if (home) home.hidden = true;
-      for (let i = 0; i < N; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.tabIndex = i ? -1 : 0; // one tab stop; arrow keys move around the patch
-        b.setAttribute('aria-label', `Clover ${i + 1} of ${N}`);
-        b.appendChild(clover(i === target ? 4 : 3));
-        grid.appendChild(b);
-      }
-    }
-
-    grid.addEventListener('click', e => {
-      const b = e.target.closest('button');
-      if (!b || done || b.classList.contains('miss')) return;
-      tries++;
-      if (b === grid.children[target]) {
-        done = true;
-        b.classList.add('found');
-        b.setAttribute('aria-label', 'The four-leaf clover');
-        grid.classList.add('done');
-        blowAway(grid, b);
-        const r = b.getBoundingClientRect();
-        burst(r.left + r.width / 2, r.top + r.height / 2);
-        lucky(true);
-        if (!calm() && navigator.vibrate) navigator.vibrate([12, 50, 12]);
-        msg.textContent = tries === 1 ? 'First try. Absurdly lucky.' : `Found it in ${tries} tries. Lucky you.`;
-        again.hidden = false;
-        if (home) home.hidden = false;
-      } else {
-        b.classList.add('miss');
-        const at = [...grid.children].indexOf(b);
-        b.setAttribute('aria-label', `Clover ${at + 1}, three leaves`);
-        // warmer / colder, measured in grid steps from the lucky one
-        const dist = Math.hypot((at % COLS) - (target % COLS), Math.floor(at / COLS) - Math.floor(target / COLS));
-        msg.textContent = lastDist === null ? pick(nope) : dist < lastDist * 0.85 ? 'Warmer.' : dist > lastDist * 1.15 ? 'Colder.' : 'Not that one.';
-        lastDist = dist;
-      }
-    });
-
-    grid.addEventListener('keydown', e => {
-      const items = [...grid.children];
-      const i = items.indexOf(document.activeElement);
-      if (i < 0) return;
-      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: COLS, ArrowUp: -COLS }[e.key];
-      const j = e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : step === undefined ? -1 : Math.min(N - 1, Math.max(0, i + step));
-      if (j < 0) return;
-      e.preventDefault();
-      items[i].tabIndex = -1;
-      items[j].tabIndex = 0;
-      items[j].focus();
-    });
-
-    again.addEventListener('click', () => { play(); grid.children[0].focus({ preventScroll: true }); });
-    play();
   }
 
   /* ---- the YourMenu demo: tap a diet, watch the menu re-sort -------------- */
@@ -589,7 +471,6 @@
   // Printed pages should show every answer.
   addEventListener('beforeprint', () => $$('details').forEach(d => (d.open = true)));
 
-  $$('[data-patch]').forEach(patch);
   $$('[data-demo]').forEach(demo);
   $$('.clover').forEach(lean);
   $$('.clover').forEach(spin);
@@ -599,9 +480,6 @@
   faqTools();
   toTop();
   openFromHash();
-
-  // lucky.js (the game page) borrows these
-  window.fourleaf = { NS, LEAF, calm, burst };
 
   console.log('%c Four Leaf %c small apps, made with care. Found a bug? support@tryfourleaf.com. (Try typing “luck” on the page.)', 'background:#047857;color:#fff;border-radius:6px;padding:2px 6px;font-weight:700', '');
 })();
