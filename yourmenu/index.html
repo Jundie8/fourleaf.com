@@ -21,8 +21,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="YourMenu, a dietary menu scanner. Photograph a menu, see what to order, ask about or skip.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css?v=12e4ce13">
-<script src="/site.js?v=0179d38f" defer></script>
+<link rel="stylesheet" href="/style.css?v=ea7613d1">
+<script src="/site.js?v=29194f0e" defer></script>
 <script src="/field.js?v=be722a7c" defer blocking="render"></script>
 <script>document.documentElement.classList.add('js');try{sessionStorage['fl-field']||document.querySelector('script[blocking]').removeAttribute('blocking')}catch(e){}</script>
 </head>
@@ -38,7 +38,7 @@
     <img class="app-icon" src="/yourmenu/icon.png" width="96" height="96" alt="">
     <p class="eyebrow">Dietary menu scanner</p>
     <h1>YourMenu</h1>
-    <p class="lede">Photograph a menu. See what to order, what to ask about, and what to skip.</p>
+    <p class="lede">Learn a diet, scan a menu, see what works for you.</p>
     <p><span class="pill">Coming soon to the App Store</span></p>
   </div>
 
@@ -99,48 +99,59 @@
     <p class="demo-status sr-only" role="status"></p>
   </section>
 
-  <ol class="steps">
-    <li class="panel">
-      <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10V6a2 2 0 0 1 2-2h4M18 4h4a2 2 0 0 1 2 2v4M24 18v4a2 2 0 0 1-2 2h-4M10 24H6a2 2 0 0 1-2-2v-4"/><circle cx="14" cy="14" r="3.6"/></svg>
-      <b>Snap</b><span>Photograph each page, or share menu photos and PDFs in from any app.</span>
-    </li>
-    <li class="panel">
-      <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="16" height="20" rx="3"/><path d="M10.5 10h7M10.5 14h7M10.5 18h4"/></svg>
-      <b>Read</b><span>AI turns the menu into dishes and ingredients, even the unprinted ones.</span>
-    </li>
-    <li class="panel">
-      <svg class="ico" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="8" r="2.2" fill="var(--go)" stroke="none"/><path d="M13 8h9"/><circle cx="7.5" cy="14" r="2.2" fill="var(--ask)" stroke="none"/><path d="M13 14h9"/><circle cx="7.5" cy="20" r="2.2" fill="var(--stop)" stroke="none"/><path d="M13 20h6"/></svg>
-      <b>Sort</b><span>Your diets apply on your phone. Change them and every saved menu re-sorts, no rescan.</span>
-    </li>
-  </ol>
-
-  <section class="promise panel" aria-labelledby="promise-h">
-    <h2 id="promise-h">Your profile stays yours.</h2>
-    <div class="where">
-      <div class="where-col">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Stays on your phone</h3>
-        <ul class="stays">
-          <li>Your diets and allergies</li>
-          <li>Foods you love or avoid</li>
-          <li>Scan history and menu photos</li>
-        </ul>
-      </div>
-      <div class="where-col">
-        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>Leaves your phone</h3>
-        <ul class="leaves">
-          <li>Menu photos, sent to be read. We don’t keep them.</li>
-          <li>Usage and crash data only if you opt in, tied to a random ID, not to you</li>
-          <li>Your profile, only if you turn on iCloud Sync: to your own private iCloud, never to us</li>
-          <li>Your location, only if you allow it: to Apple Maps to find the restaurant, never to us</li>
-        </ul>
+  <section class="qa panel" aria-labelledby="qa-h">
+    <h2 class="sr-only" id="qa-h">Questions about YourMenu</h2>
+    <div class="qa-group">
+      <h3 class="eyebrow">The menu</h3>
+      <div class="faq in-group">
+        <details open>
+          <summary>What can I scan?</summary>
+          <p>Paper menus, menu boards, photos and PDFs, up to eight pages at a time. Share one in from another app to check it before you go. Menus in English work best.</p>
+        </details>
+        <details>
+          <summary>What if the menu doesn’t list every ingredient?</summary>
+          <p>AI adds the ones a kitchen would likely use, like anchovy in a Caesar. They’re in italics, so you can tell what was printed and what wasn’t.</p>
+        </details>
       </div>
     </div>
-    <p class="muted">No account, no ad tracking. <a href="/yourmenu/privacy/">Privacy policy</a></p>
+    <div class="qa-group">
+      <h3 class="eyebrow">Your diet</h3>
+      <div class="faq in-group">
+        <details>
+          <summary>Which diets and allergies does it cover?</summary>
+          <p>39 diets, from vegan, halal and keto to celiac and low-FODMAP, plus 16 common allergies. Mix as many as you need, and type in anything that’s missing. If you change them, your saved menus re-sort.</p>
+        </details>
+        <details>
+          <summary>Can it help me order something that almost fits?</summary>
+          <p>Yes. “With a tweak” means the dish can work, and YourMenu tells you what to ask the kitchen to leave out.</p>
+        </details>
+      </div>
+    </div>
+    <div class="qa-group">
+      <h3 class="eyebrow">Good to know</h3>
+      <div class="faq in-group">
+        <details>
+          <summary>Who sees my diets and photos?</summary>
+          <p>Your diets and allergies are used on your phone and never sent to our servers. Menu photos go to our server and on to OpenAI to be read, and we don’t keep them. <a href="/yourmenu/privacy/">Privacy policy</a></p>
+        </details>
+        <details>
+          <summary>Is it free?</summary>
+          <p>Yes, it’s free to download. No account and no ads.</p>
+        </details>
+        <details>
+          <summary>What do I need to use it?</summary>
+          <p>An iPhone or iPad with iOS 17 or later. Scanning needs a connection, but saved menus open without one.</p>
+        </details>
+      </div>
+    </div>
+    <div class="qa-group qa-always">
+      <h3 class="eyebrow">A guide, not a guarantee</h3>
+      <dl>
+        <div><dt>Can the AI get it wrong?</dt><dd>Yes. YourMenu uses AI to read menus, so it can misread a dish or miss an ingredient. It also can’t see cross-contamination in a kitchen.</dd></div>
+        <div><dt>Is a “For you” dish safe for my allergy?</dt><dd>We can’t promise that, and it isn’t medical advice. Always confirm with the restaurant before you order.</dd></div>
+      </dl>
+    </div>
   </section>
-
-  <div class="callout panel">
-    <p><strong>A guide, not a guarantee.</strong> YourMenu uses AI to read menus, so it can misread a dish or miss an ingredient, and it can’t see cross-contamination in a kitchen. With an allergy, always confirm with the restaurant before you order.</p>
-  </div>
 </main>
 
 <footer class="site-footer"><div class="wrap">

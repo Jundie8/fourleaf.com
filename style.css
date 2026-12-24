@@ -43,7 +43,6 @@
   --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-15 -34 30 35'%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z'/%3E%3C/svg%3E");
   /* four of them, as a mask: tiny decorative marker (a lone leaf at this size reads as a heart) */
   --clover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-35 -35 70 70'%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(0)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(90)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(180)'/%3E%3Cpath d='M0 0C-2-4-14-12-14-22C-14-29-9-33-5-33C-2-33 0-31 0-28C0-31 2-33 5-33C9-33 14-29 14-22C14-12 2-4 0 0Z' transform='rotate(270)'/%3E%3C/svg%3E");
-  --arrow-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 11.5l7-7M6 4.5h5.5V10' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6l3 3L12.8 5' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
@@ -197,8 +196,6 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 [data-field]:not(.home) .site-footer .wrap { max-width: 41.5rem; padding: .6rem 1.4rem; border: 1px solid var(--rule); border-radius: 20px; background: rgba(26, 24, 20, .93); }
 [data-field] .hero .pill { background: #15241c; }
 .contact .actions { margin: 0 0 .75rem; }
-.steps li.panel, .promise.panel, .callout.panel { margin-top: 0; margin-bottom: 0; }
-main > .steps, main > .promise.panel, main > .callout.panel { margin-top: 1.25rem; }
 main > .panel { margin-top: 2rem; }
 main > .panel + .panel { margin-top: 1.25rem; }
 .panel .faq { margin-top: 0; border-top: 0; }
@@ -323,24 +320,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 .legend .stop { background: var(--stop); }
 .demo-note { margin: .7rem 0 0; padding-top: .7rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .84rem; }
 
-.steps { list-style: none; padding: 0; margin: clamp(2.5rem, 7vw, 3.5rem) 0 0; display: grid; gap: 1rem; }
-.steps li { margin: 0; }
-.steps .ico { width: 48px; height: 48px; padding: 11px; margin-bottom: .75rem; border-radius: 50%; background: var(--tint); color: var(--green-deep); transition: transform .5s var(--spring); }
-.steps b { display: block; font-family: var(--font-display); font-size: 1.05rem; }
-.steps span { display: block; color: var(--muted); font-size: .95rem; line-height: 1.5; margin-top: .15rem; }
-@media (min-width: 40rem) { .steps { grid-template-columns: repeat(3, 1fr); } }
 
-.promise { margin-top: clamp(2.5rem, 7vw, 3.5rem); }
-.promise h2 { margin-top: 0; }
-.where { display: grid; gap: .75rem; margin: 1rem 0 .75rem; }
-.where-col { padding: 1rem 1.15rem; border-radius: 16px; background: var(--surface); }
-.where h3 { display: flex; align-items: center; gap: .55rem; margin: 0 0 .4rem; font-size: 1rem; }
-.where h3 svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--green-deep); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.where ul { list-style: none; margin: 0; padding: 0; }
-.where li { position: relative; margin: .35rem 0; padding-left: 1.5rem; color: var(--muted); font-size: .95rem; line-height: 1.45; }
-.where li::before { content: ""; position: absolute; left: 0; top: .2rem; width: 1rem; height: 1rem; background: var(--green-deep); -webkit-mask: var(--check) center / contain no-repeat; mask: var(--check) center / contain no-repeat; }
-.where .leaves li::before { background: var(--edge); -webkit-mask-image: var(--arrow-out); mask-image: var(--arrow-out); }
-@media (min-width: 40rem) { .where { grid-template-columns: 1fr 1fr; } }
 
 /* ---- support: the FAQ ------------------------------------------------ */
 .faq { margin-top: 2.5rem; border-top: 1px solid var(--rule); }
@@ -354,6 +334,29 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 .faq details[open] summary::before { background: var(--green); transform: rotate(45deg) scale(1.05); }
 .faq details > :not(summary) { margin: 0 0 1.1rem 1.95rem; color: var(--muted); }
 .faq details[open] > :not(summary) { animation: rise .35s var(--ease); }
+
+/* ---- yourmenu: grouped questions, with a last group (red label) that never closes ---- */
+main > .qa.panel { margin-top: 1.25rem; padding-block: .4rem; }
+.qa-group { display: grid; grid-template-columns: 9.5rem 1fr; }
+.qa-group + .qa-group { border-top: 1px solid var(--rule); }
+.qa .eyebrow { align-self: start; margin: 0; padding: 1.3rem 1rem 0 0; font-family: var(--font); line-height: 1.35; }
+.qa .eyebrow::before { display: none; }
+.faq.in-group { margin: 0; border-top: 0; }
+.in-group details:last-child { border-bottom: 0; }
+.in-group summary { justify-content: space-between; }
+.in-group summary::before { order: 1; }
+.faq.in-group details > :not(summary) { margin-left: 0; padding-right: 1.95rem; }
+.qa-always { padding-bottom: .4rem; }
+.qa-always .eyebrow { color: var(--stop-ink); }
+.qa-always dl { margin: 0; }
+.qa-always dl > div { padding: 1rem 0; }
+.qa-always dl > div + div { border-top: 1px solid var(--rule); }
+.qa-always dt { font-weight: 650; }
+.qa-always dd { margin: .25rem 0 0; color: var(--muted); }
+@media (max-width: 36rem) {
+  .qa-group { grid-template-columns: 1fr; }
+  .qa .eyebrow { padding: 1.1rem 0 .1rem; }
+}
 
 /* ---- legal pages ------------------------------------------------------ */
 .prose h2 { margin-top: 2.75rem; scroll-margin-top: 1rem; }
@@ -428,7 +431,6 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
   html:not(.scene-on) .lg:hover .leaf { stroke: var(--green); }
   .slot:has(.cap-link:hover) { transform: translateY(-3px); }
   .chip:hover { border-color: var(--green); }
-  .steps li:hover .ico { transform: rotate(-8deg) scale(1.08); }
   .faq summary:hover { color: var(--green-deep); }
   .toc a:hover { color: var(--green-deep); text-decoration: underline; }
   .totop:hover { transform: scale(1.08); }
