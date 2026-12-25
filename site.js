@@ -6,7 +6,9 @@
 (() => {
   'use strict';
 
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // the device's own setting
+  const calm = () => reduced() || root.classList.contains('still'); // or the pause button
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -36,6 +38,30 @@
     }
   }
 
+  /* ---- a pause button for everything that moves, on every page --------------
+     The choice lasts for the visit. field.js listens for "fl-motion"; style.css uses .still. */
+  function pauseButton() {
+    const header = $('.site-header .wrap');
+    if (!header) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'motion';
+    const show = () => {
+      const still = root.classList.contains('still');
+      b.innerHTML = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${still ? 'M4 2v14l12-7z' : 'M3 2h4v14H3zM11 2h4v14h-4z'}"/></svg>`;
+      b.title = still ? 'Play motion' : 'Pause motion';
+      b.setAttribute('aria-label', b.title);
+    };
+    b.addEventListener('click', () => {
+      const still = root.classList.toggle('still');
+      try { if (still) sessionStorage['fl-still'] = 1; else sessionStorage.removeItem('fl-still'); } catch (e) { /* only this page, then */ }
+      show();
+      dispatchEvent(new Event('fl-motion'));
+    });
+    show();
+    header.append(b);
+  }
+
   /* ---- the YourMenu demo: tap a diet, watch the menu re-sort -------------- */
   function demo(root) {
     // The app's own three outcomes and rules. An ingredient the kitchen can leave out (data-hold)
@@ -55,6 +81,20 @@
     const input = $('input', form);
     const note = $('.own-note', form);
     const pressed = c => c.getAttribute('aria-pressed') === 'true';
+    // The strike-through and italics, in words, for screen readers. Kept beside each ingredient, not in it,
+    // so these words never match something a person types.
+    const said = new Map($$('.ings span', list).map(ing => {
+      const next = ing.nextElementSibling;
+      if (next && next.matches('.sr-only')) return [ing, next];
+      const el = document.createElement('i');
+      el.className = 'sr-only';
+      ing.after(el);
+      return [ing, el];
+    }));
+    const say = ing => {
+      const words = [ing.classList.contains('hit') && 'flagged', ing.classList.contains('inf') && 'not printed on the menu'].filter(Boolean);
+      said.get(ing).textContent = words.length ? ` (${words.join(', ')})` : '';
+    };
     const words = () => $$('[data-custom]', root).filter(pressed).map(c => c.dataset.custom);
 
     // "eggs" should find "egg", "tomatoes" should find "tomato"
@@ -72,7 +112,7 @@
       rows.forEach(li => {
         const ings = $$('.ings span', li);
         const hits = ings.filter(i => i.dataset.t.split(' ').some(t => forbid.has(t)) || custom.some(w => matches(w, i)));
-        ings.forEach(i => i.classList.toggle('hit', hits.includes(i)));
+        ings.forEach(i => { i.classList.toggle('hit', hits.includes(i)); say(i); });
         const allergic = hits.some(i => i.dataset.t.split(' ').some(t => forbid.has(t) && ALLERGY.includes(t)));
         const state = !hits.length ? 'go' : !allergic && hits.every(i => i.hasAttribute('data-hold')) ? 'ask' : 'stop';
         li.dataset.state = state;
@@ -120,7 +160,12 @@
     // which dishes does a word flag? (used for the little note under the field)
     const flaggedBy = word => rows.filter(li => $$('.ings span', li).some(i => matches(word, i))).map(li => $('b', li).textContent);
     const niceList = a => (a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
-    const tell = text => { note.textContent = text; note.hidden = !text; if (text) status.textContent = text; };
+    const tell = (text, wrong) => {
+      note.textContent = text;
+      note.hidden = !text;
+      if (wrong) { input.setAttribute('aria-invalid', 'true'); input.focus(); } else input.removeAttribute('aria-invalid');
+      if (text) status.textContent = text;
+    };
 
     chipBox.addEventListener('click', e => {
       const x = e.target.closest('.chip-x');
@@ -142,10 +187,10 @@
     form.addEventListener('submit', e => {
       e.preventDefault();
       const word = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
-      if (!word) return;
-      if (word.length < 3) return tell('Try a word with at least three letters.');
-      if ($$('[data-custom]', root).some(c => c.dataset.custom === word)) return tell(`“${word}” is already on your list.`);
-      if ($$('[data-custom]', root).length >= 4) return tell('That’s plenty for a demo. Remove one to add another.');
+      if (!word) return tell('Type a food to avoid first.', true);
+      if (word.length < 3) return tell('Try a word with at least three letters.', true);
+      if ($$('[data-custom]', root).some(c => c.dataset.custom === word)) return tell(`“${word}” is already on your list.`, true);
+      if ($$('[data-custom]', root).length >= 4) return tell('That’s plenty for a demo. Remove one to add another.', true);
       settle();
       const own = document.createElement('span');
       own.className = 'chip-own';
@@ -198,7 +243,7 @@
   // With the clover field running, field.js does the turning (it has the wind to reckon with);
   // this still tells a drag from a click.
   function spin(root) {
-    if (calm()) return;
+    if (reduced()) return;
     const box = $('.clover-box', root);
     let angle = 0, velocity = 0, down = null, moved = false, frame = 0, lastX = 0, lastT = 0;
     const field = () => document.documentElement.classList.contains('scene-on');
@@ -267,7 +312,7 @@
 
   /* ---- a ladybug flies in and wanders the clover; poke it and it flies off --------------- */
   function ladybug(root) {
-    if (calm()) return;
+    if (reduced()) return;
     const box = $('.clover-box', root);
     const bug = document.createElement('i');
     bug.className = 'bug';
@@ -293,12 +338,13 @@
 
     function wander() {
       if (gone) return;
-      if (!document.hidden) {
+      if (!document.hidden && !calm()) {
         let i;
         do { i = Math.floor(Math.random() * spots.length); } while (i === last);
         last = i;
         walkTo(60, 54); // through the middle, so it never walks on air
         timer = setTimeout(() => {
+          if (calm()) return wander(); // paused meanwhile
           walkTo(spots[i][0] + (Math.random() - 0.5) * 8, spots[i][1] + (Math.random() - 0.5) * 8);
           timer = setTimeout(wander, 4200 + Math.random() * 3200);
         }, 2600);
@@ -321,7 +367,8 @@
       setTimeout(() => bug.remove(), 1300);
     });
 
-    setTimeout(() => {
+    setTimeout(function arrive() {
+      if (calm()) return setTimeout(arrive, 1000); // not while things are paused
       bug.style.setProperty('--x', x * scale() + 'px');
       bug.style.setProperty('--y', y * scale() + 'px');
       const walk = document.createElement('i'); // turns with the leaves when the clover is spun
@@ -390,6 +437,7 @@
         status.textContent = 'Address copied to the clipboard';
       } catch (e) {
         btn.textContent = 'Press Cmd/Ctrl+C';
+        status.textContent = 'Couldn’t copy. The address is selected: press Command or Control and C.';
         const range = document.createRange();
         range.selectNodeContents(link);
         getSelection().removeAllRanges();
@@ -513,6 +561,7 @@
   // Printed pages should show every answer.
   addEventListener('beforeprint', () => $$('details').forEach(d => (d.open = true)));
 
+  pauseButton();
   $$('[data-demo]').forEach(demo);
   $$('.clover').forEach(lean);
   $$('.clover').forEach(spin);

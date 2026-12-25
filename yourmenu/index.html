@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4WfoO1UiD+WY8F4TzhPVn2744x3c1d9A7/hQOx9JIEM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-0l3js1DKwSL6GyvQr8rZXPS9eFRZqSeo6iquqW22v+4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>YourMenu — Dietary Menu Scanner</title>
@@ -21,10 +21,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="YourMenu, a dietary menu scanner. Photograph a menu, see what to order, ask about or skip.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css?v=ea7613d1">
-<script src="/site.js?v=29194f0e" defer></script>
-<script src="/field.js?v=be722a7c" defer blocking="render"></script>
-<script>document.documentElement.classList.add('js');try{sessionStorage['fl-field']||document.querySelector('script[blocking]').removeAttribute('blocking')}catch(e){}</script>
+<link rel="stylesheet" href="/style.css?v=2d7bb430">
+<script src="/site.js?v=6f102cc5" defer></script>
+<script src="/field.js?v=ec803eb1" defer blocking="render"></script>
+<script>document.documentElement.classList.add('js');try{sessionStorage['fl-still']&&document.documentElement.classList.add('still');sessionStorage['fl-field']||document.querySelector('script[blocking]').removeAttribute('blocking')}catch(e){}</script>
 </head>
 <body data-field="left">
 <a class="skip" href="#main">Skip to content</a>
@@ -43,7 +43,7 @@
   </div>
 
   <section class="card demo" data-demo aria-labelledby="demo-h">
-    <p class="demo-label" id="demo-h"><span class="js-only">Try it: pick your diets</span><span class="nojs-only">Example: gluten-free and a nut allergy</span></p>
+    <h2 class="demo-label" id="demo-h"><span class="js-only">Try it: pick your diets</span><span class="nojs-only">Example: gluten-free and a nut allergy</span></h2>
     <div class="chips" role="group" aria-label="Your diets, allergies and dislikes">
       <button type="button" class="chip" data-diet="vegan" aria-pressed="false">Vegan</button>
       <button type="button" class="chip" data-diet="gf" aria-pressed="true">Gluten-free</button>
@@ -53,15 +53,15 @@
     <form class="own" novalidate>
       <label for="own-input">Avoid something else?</label>
       <div class="own-row">
-        <input id="own-input" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="e.g. egg, cilantro, tofu">
+        <input id="own-input" aria-describedby="own-note" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="e.g. egg, cilantro, tofu">
         <button type="submit" class="chip add">Add</button>
       </div>
-      <p class="own-note" hidden></p>
+      <p class="own-note" id="own-note" hidden></p>
     </form>
-    <ul class="dishes">
+    <ul class="dishes" role="list" aria-label="Example menu, sorted for you">
       <li data-i="2" data-state="go">
         <span class="lf" aria-hidden="true"></span>
-        <div><b>Mushroom risotto</b><span class="ings"><span data-t="">arborio rice</span>, <span data-t="mushroom">mushrooms</span>, <span data-t="dairy" data-hold>parmesan</span>, <span class="inf" data-t="dairy" data-hold>butter</span></span></div>
+        <div><b>Mushroom risotto</b><span class="ings"><span data-t="">arborio rice</span>, <span data-t="mushroom">mushrooms</span>, <span data-t="dairy" data-hold>parmesan</span>, <span class="inf" data-t="dairy" data-hold>butter</span><i class="sr-only"> (not printed on the menu)</i></span></div>
         <span class="tag">For you</span>
       </li>
       <li data-i="5" data-state="go">
@@ -71,26 +71,26 @@
       </li>
       <li data-i="0" data-state="ask">
         <span class="lf" aria-hidden="true"></span>
-        <div><b>Caesar salad</b><span class="ings"><span data-t="">romaine</span>, <span class="hit" data-t="gluten" data-hold>croutons</span>, <span data-t="dairy" data-hold>parmesan</span>, <span class="inf" data-t="fish" data-hold>anchovy</span></span></div>
+        <div><b>Caesar salad</b><span class="ings"><span data-t="">romaine</span>, <span class="hit" data-t="gluten" data-hold>croutons</span><i class="sr-only"> (flagged)</i>, <span data-t="dairy" data-hold>parmesan</span>, <span class="inf" data-t="fish" data-hold>anchovy</span><i class="sr-only"> (not printed on the menu)</i></span></div>
         <span class="tag">With a tweak</span>
       </li>
       <li data-i="1" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
-        <div><b>Pad thai</b><span class="ings"><span data-t="">rice noodles</span>, <span data-t="">tofu</span>, <span class="hit" data-t="nuts" data-hold>peanuts</span>, <span data-t="egg" data-hold>egg</span>, <span class="inf" data-t="fish" data-hold>fish sauce</span></span></div>
+        <div><b>Pad thai</b><span class="ings"><span data-t="">rice noodles</span>, <span data-t="">tofu</span>, <span class="hit" data-t="nuts" data-hold>peanuts</span><i class="sr-only"> (flagged)</i>, <span data-t="egg" data-hold>egg</span>, <span class="inf" data-t="fish" data-hold>fish sauce</span><i class="sr-only"> (not printed on the menu)</i></span></div>
         <span class="tag">Not for you</span>
       </li>
       <li data-i="3" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
-        <div><b>Margherita pizza</b><span class="ings"><span class="hit" data-t="gluten">dough</span>, <span data-t="dairy">mozzarella</span>, <span data-t="">tomato</span>, <span data-t="" data-hold>basil</span></span></div>
+        <div><b>Margherita pizza</b><span class="ings"><span class="hit" data-t="gluten">dough</span><i class="sr-only"> (flagged)</i>, <span data-t="dairy">mozzarella</span>, <span data-t="">tomato</span>, <span data-t="" data-hold>basil</span></span></div>
         <span class="tag">Not for you</span>
       </li>
       <li data-i="4" data-state="stop">
         <span class="lf" aria-hidden="true"></span>
-        <div><b>Chicken satay</b><span class="ings"><span data-t="meat">chicken</span>, <span class="hit" data-t="nuts">peanut sauce</span>, <span data-t="" data-hold>cucumber</span></span></div>
+        <div><b>Chicken satay</b><span class="ings"><span data-t="meat">chicken</span>, <span class="hit" data-t="nuts">peanut sauce</span><i class="sr-only"> (flagged)</i>, <span data-t="" data-hold>cucumber</span></span></div>
         <span class="tag">Not for you</span>
       </li>
     </ul>
-    <ul class="legend" aria-label="What the labels mean">
+    <ul class="legend" role="list" aria-label="What the labels mean">
       <li><i class="d go" aria-hidden="true"></i><b>For you</b> nothing conflicts</li>
       <li><i class="d ask" aria-hidden="true"></i><b>With a tweak</b> kitchen can hold it</li>
       <li><i class="d stop" aria-hidden="true"></i><b>Not for you</b> an allergy, or built around it</li>
