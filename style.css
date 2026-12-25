@@ -27,6 +27,7 @@
   --stop-ink: #f87171;
   --link: #34d399;
   --sel: rgba(52, 211, 153, .3);
+  --halo: #0e1412; /* dark band round the focus ring, so it shows over the clover field too */
   --glow: rgba(16, 185, 129, .17);
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 36px -20px rgba(0, 0, 0, .7);
 
@@ -70,6 +71,7 @@ main:focus { outline: none; }
 a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 6px; }
+:root :focus-visible:not(main, h2, p a, li a) { box-shadow: 0 0 0 8px var(--halo); }
 ::selection { background: var(--sel); }
 img, svg { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
@@ -80,11 +82,16 @@ img, svg { display: block; max-width: 100%; }
 .skip:focus { top: 1rem; box-shadow: var(--shadow); } /* no shadow while hidden, or it bleeds into view */
 
 /* ---- header / footer ------------------------------------------------- */
-.site-header { padding: .9rem 0; }
+.site-header { position: relative; padding: .9rem 0; }
 .site-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; color: var(--text); text-decoration: none; font: 800 1.1rem/1 var(--font-display); letter-spacing: -.01em; }
 .brand img { width: 30px; height: 30px; transition: transform .6s var(--spring); }
-.site-header nav { display: flex; flex-wrap: wrap; gap: .15rem; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: .15rem; margin-left: auto; }
+/* pause / play for everything that moves (site.js adds it); under the header on phones, where the row is full */
+.motion { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -.6rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.motion svg { width: 18px; height: 18px; fill: currentColor; }
+@media (max-width: 31rem) { .lost { padding-top: 3rem; } .site-header nav { margin-left: 0; } .motion { position: absolute; z-index: var(--z-above); top: calc(100% - .6rem); right: .75rem; } }
+@media (prefers-reduced-motion: reduce) { .motion { display: none; } } /* nothing is moving */
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: .95rem; font-weight: 600; transition: background-color .2s, color .2s; }
 @media (max-width: 26rem) { .site-header nav a { padding: 0 .5rem; } }
 .site-header nav a[aria-current="page"] { color: var(--green-deep); background: var(--tint); }
@@ -119,6 +126,7 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 
 .callout { background: var(--surface); border-radius: 16px; padding: 1rem 1.25rem; margin: 2rem 0; }
 .callout > :first-child { margin-top: 0; }
+.callout h2 { margin: 0 0 .6rem; font: 700 1em/1.6 var(--font); letter-spacing: 0; }
 .callout > :last-child { margin-bottom: 0; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; max-width: 100%; text-align: center; overflow-wrap: anywhere; padding: 0 1.4rem; border-radius: 999px; background: var(--green-deep); color: var(--on-green); font-weight: 700; text-decoration: none; transition: transform .3s var(--spring), box-shadow .2s; }
@@ -176,9 +184,9 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 .cap-soft strong { display: block; color: var(--text); font: 750 1.2rem/1.3 var(--font-display); }
 .cap-link { display: inline-block; margin-top: .4rem; font-weight: 700; }
 .cap-link::after { content: ""; position: absolute; inset: 0; border-radius: 20px; } /* whole card is the link */
-.slot:focus-within { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 20px; }
+.slot:focus-within { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 20px; box-shadow: 0 0 0 8px var(--halo); }
 .slot { transition: transform .35s var(--spring), box-shadow .25s; }
-.slot :focus-visible { outline: none; }
+.slot.slot :focus-visible { outline: none; box-shadow: none; } /* the card itself wears the ring */
 
 /* ---- home: the clover field (field.js draws it behind the first screen) ---- */
 .scene { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; pointer-events: none; animation: arrive .5s ease-out; }
@@ -195,6 +203,13 @@ code { font-size: .9em; background: var(--surface); padding: .1em .35em; border-
 [data-field]:not(.home) .site-footer { margin: 1.25rem 0 clamp(3rem, 14vh, 8rem); padding: 0 1.25rem; }
 [data-field]:not(.home) .site-footer .wrap { max-width: 41.5rem; padding: .6rem 1.4rem; border: 1px solid var(--rule); border-radius: 20px; background: rgba(26, 24, 20, .93); }
 [data-field] .hero .pill { background: #15241c; }
+/* petals and gusts drift behind these words: a dark edge keeps them readable whatever passes */
+@media screen {
+  .scene-on :is(.site-header, .stage > h1, .stage > .lede, .hero:not(main) > *, main:not(.hero) > :is(h1, .lede, .eyebrow, .updated, .muted)) { text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo), 0 0 8px var(--halo); }
+  .scene-on :is(.site-header nav a[aria-current], main > .eyebrow, .hero > .eyebrow) { color: var(--link); } /* small green words get the lighter green */
+  .scene-on .hero .pill { text-shadow: none; } /* it has its own background */
+  .scene-on .motion svg { filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 2px var(--halo)); }
+}
 .contact .actions { margin: 0 0 .75rem; }
 main > .panel { margin-top: 2rem; }
 main > .panel + .panel { margin-top: 1.25rem; }
@@ -238,6 +253,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 .scene-on .stage .stem, .scene-on .stage .vein, .scene-on .stage .clover-box::before { visibility: hidden; }
 .scene-on .stage .clover label .leaf { fill: transparent; stroke: transparent; transition: none; }
 .scene-on .stage .clover input:focus-visible + svg .leaf { stroke: var(--text); }
+.clover input:focus-visible + svg .leaf { filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)); }
 .scene-on .stage .clover-box { animation: none; transform-origin: 50% 42.2%; }
 .stage .lede { color: var(--text); }
 @media (max-width: 24rem) { .stage .lede br { display: none; } } /* the first sentence needs two lines here anyway */
@@ -247,7 +263,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 /* ---- yourmenu: three dots, the demo, the steps ------------------------ */
 
 .demo { max-width: 38rem; margin: clamp(2rem, 6vw, 3rem) auto 0; padding: 1rem 1rem .9rem; text-align: left; }
-.demo-label { margin: 0 0 .6rem; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.demo-label { margin: 0 0 .6rem; font: 800 .78rem/1.6 var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .js-only { display: none; }
 .js .js-only { display: inline; }
 .js .nojs-only { display: none; }
@@ -260,6 +276,7 @@ html:has(> .home) { overflow-x: clip; } /* nor can its corners let a phone be dr
 .own input:focus-visible { outline-offset: 2px; border-color: var(--green); }
 .chip.add { justify-content: center; padding: 0 1.1rem; background: var(--green-deep); border-color: var(--green-deep); color: var(--on-green); font-weight: 700; }
 .chip.add::before, .chip.add::after { display: none; }
+.own input[aria-invalid] { border-color: var(--stop-ink); }
 .own-note { margin: .5rem 0 0; color: var(--muted); font-size: .88rem; text-wrap: balance; }
 .chip-own { display: inline-flex; align-items: center; }
 .chip-own .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; }
@@ -369,7 +386,7 @@ main > .qa.panel { margin-top: 1.25rem; padding-block: .4rem; }
 /* section links and the wide-screen index */
 .prose { position: relative; }
 .prose h2:focus { outline: none; }
-.anchor { margin-left: .2rem; padding: .2rem .5rem; color: var(--edge); font-weight: 600; text-decoration: none; opacity: 0; transition: opacity .2s, color .2s; }
+.anchor { margin-left: .2rem; padding: .2rem .5rem; color: var(--muted); font-weight: 600; text-decoration: none; opacity: 0; transition: opacity .2s, color .2s; }
 @media (hover: none) { .anchor { display: none; } }
 .anchor:focus-visible { opacity: 1; color: var(--green-deep); }
 .toc-side { display: none; }
@@ -467,6 +484,9 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+/* the same, when someone presses pause */
+.still { scroll-behavior: auto; }
+.still *, .still *::before, .still *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 
 /* Windows High Contrast: keep the states that colour alone would carry */
 @media (forced-colors: active) {
@@ -475,11 +495,12 @@ th { font-weight: 700; font-size: .82rem; letter-spacing: .06em; text-transform:
   .chip[aria-pressed="true"]::after { background: HighlightText; }
   .dishes .lf, .dishes .tag { forced-color-adjust: none; }
   .leaf { stroke: CanvasText; }
+  .motion { color: ButtonText; }
   .clover input:checked + svg .leaf, .clover input.live + svg .leaf { fill: Highlight; }
 }
 
 @media print {
-  .site-header nav, .site-footer nav, .skip, .totop, .toc, .toc-side, .anchor, .faq-tools, .button.ghost { display: none; }
+  .site-header nav, .site-footer nav, .motion, .skip, .totop, .toc, .toc-side, .anchor, .faq-tools, .button.ghost { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   :root { color-scheme: light; --bg: #fff; --surface: #fff; --raised: #fff; --text: #000; --muted: #444; --rule: #ccc; --link: #047857; --green-deep: #047857; --tint: #eef7f0; }
   body { background: #fff; color: #000; }

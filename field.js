@@ -19,7 +19,8 @@
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true });
   if (!gl) { root.classList.add('scene-off'); return; } // scene-off: show the flat clover
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = { get matches() { return reduce.matches || root.classList.contains('still'); } }; // the device's setting, or the pause button
   const NEAR = 2.1, FAR = 46, FOCAL = 2.2, CAM = 2.05, HERO = 7.2, SPREAD = 1.15;
   const TAU = Math.PI * 2;
   // the same clovers and clouds on every page, so they need the same "random" numbers
@@ -1048,7 +1049,8 @@ void main() {
     document.addEventListener('visibilitychange', () => { rest(); wake(); });
     new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) rest(); wake(); }).observe(canvas);
     new ResizeObserver(() => { fit(); draw(0.001); wake(); }).observe(HOME ? stage : canvas);
-    still.addEventListener('change', wake);
+    reduce.addEventListener('change', wake);
+    addEventListener('fl-motion', wake); // site.js's pause button
     addEventListener('pagehide', remember);
     addEventListener('pageshow', e => { if (e.persisted && recall()) { rest(); aim(); wake(); } }); // back button
     if (HOME) {

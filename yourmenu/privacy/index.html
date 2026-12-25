@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4WfoO1UiD+WY8F4TzhPVn2744x3c1d9A7/hQOx9JIEM='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-0l3js1DKwSL6GyvQr8rZXPS9eFRZqSeo6iquqW22v+4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>YourMenu Privacy Policy</title>
@@ -21,10 +21,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Four Leaf Labs: apps worth finding. A four-leaf clover with one leaf lit.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css?v=ea7613d1">
-<script src="/site.js?v=29194f0e" defer></script>
-<script src="/field.js?v=be722a7c" defer blocking="render"></script>
-<script>document.documentElement.classList.add('js');try{sessionStorage['fl-field']||document.querySelector('script[blocking]').removeAttribute('blocking')}catch(e){}</script>
+<link rel="stylesheet" href="/style.css?v=2d7bb430">
+<script src="/site.js?v=6f102cc5" defer></script>
+<script src="/field.js?v=ec803eb1" defer blocking="render"></script>
+<script>document.documentElement.classList.add('js');try{sessionStorage['fl-still']&&document.documentElement.classList.add('still');sessionStorage['fl-field']||document.querySelector('script[blocking]').removeAttribute('blocking')}catch(e){}</script>
 </head>
 <body data-field="away">
 <a class="skip" href="#main">Skip to content</a>
@@ -42,7 +42,7 @@
   <p class="lede">YourMenu reads restaurant menus and sorts the dishes against your diet. The personal part, your diets, allergies and the foods you avoid, is worked out on your phone and never sent to us. This page explains exactly what does leave your device, and why.</p>
 
   <div class="callout">
-    <p><strong>The short version.</strong></p>
+    <h2>The short version.</h2>
     <ul>
       <li>Your diets, allergies, food preferences, scan history and the people you add to your table stay on your phone. We never receive them.</li>
       <li>iCloud Sync is optional and off until you turn it on. If you do, your profile and table are also saved to your own private iCloud, which we can’t read. Scans and photos are not synced.</li>
@@ -54,7 +54,7 @@
     </ul>
   </div>
 
-  <details class="toc"><summary>On this page</summary><ol>
+  <details class="toc"><summary>On this page</summary><ol role="list">
     <li><a href="#who-we-are">Who we are</a></li>
     <li><a href="#what-stays-on-your-device">What stays on your device</a></li>
     <li><a href="#what-leaves-your-device">What leaves your device</a></li>
@@ -156,7 +156,7 @@
   <h2 id="who-receives-data">Who receives data</h2>
   <div class="table-scroll" tabindex="0" role="region" aria-label="Who receives data">
   <table>
-    <thead><tr><th>Provider</th><th>What it receives</th><th>Why</th></tr></thead>
+    <thead><tr><th scope="col">Provider</th><th scope="col">What it receives</th><th scope="col">Why</th></tr></thead>
     <tbody>
       <tr><td>Supabase</td><td>Menu photos in transit; usage and crash events; IP addresses; install IDs, scan counts and app verification keys; subscription status</td><td>Hosts the scanning service and our database</td></tr>
       <tr><td>OpenAI</td><td>Menu photos</td><td>Reads the menu from the photos</td></tr>

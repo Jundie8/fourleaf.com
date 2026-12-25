@@ -28,6 +28,8 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
   Content-Security-Policy that makes the browser enforce this.
 - **Works without JavaScript.** `site.js` only adds the playful layer. The clover's leaf picker and
   the YourMenu demo's default state are plain HTML and CSS.
+- **Anything that moves can be stopped.** The pause button in the header (`.motion`, added by `site.js`) freezes the
+  field, the ladybug and every animation: it puts `still` on `<html>`. New motion must check `calm()` or `.still`.
 - **Motion respects `prefers-reduced-motion`.** Animations, confetti and haptics all switch off, and the
   clover field becomes one still picture.
 - **The privacy and terms text is legal copy.** Change layout freely; change wording on purpose.
@@ -47,8 +49,8 @@ Content-Security-Policy (the check prints the new value).
 
 ## What the site keeps in your browser
 
-One thing, only for the length of a visit and never sent anywhere: `fl-field` in `sessionStorage` says where
-the wind and camera were, so the next page carries on from there.
+Two things in `sessionStorage`, only for the length of a visit and never sent anywhere: `fl-field` says where
+the wind and camera were, so the next page carries on from there, and `fl-still` is set if you paused motion.
 
 ## Small secrets
 
