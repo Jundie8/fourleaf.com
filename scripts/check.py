@@ -28,7 +28,8 @@ def pages():
     for dirpath, dirs, files in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in ('.git', 'node_modules', 'scripts', '.github')]
         for name in files:
-            if name.endswith('.html'):
+            # Google's ownership file is one line of text, not a page
+            if name.endswith('.html') and not re.fullmatch(r'google[0-9a-f]+\.html', name):
                 yield os.path.join(dirpath, name)
 
 

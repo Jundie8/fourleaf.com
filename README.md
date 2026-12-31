@@ -17,6 +17,7 @@ then open <http://localhost:8000>. Pages use root-relative URLs, so serve the re
 | `yourmenu/` | YourMenu's pages: `index.html`, `support/`, `privacy/`, `terms/` |
 | `greenlit/` | Redirects from the app's old name to `yourmenu/`; builds already installed link here |
 | `404.html` | Not-found page |
+| `googleeb4c2e65560313a2.html` | Proves ownership to Google Search Console. Keep it: deleting it ends the verification |
 | `style.css` | Every style, tokens at the top. The site is dark only |
 | `site.js` | Optional behaviour: clover, ladybug, demo, legal-page index, small touches |
 | `field.js` | The clover field behind every page (hand-written WebGL2). `<body data-field>` places the big clover: `home`, `left`, `right` or `away` |
